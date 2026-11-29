@@ -44,6 +44,13 @@ formatters, and parser builds use LazyVim's normal runtime workflow; their
 binaries are not pinned by the plugin lockfile. NixOS may need host-managed
 packages for tools that require system libraries.
 
+Ember Hollow is the shared startup colorscheme. Its native Neovim colorscheme
+file is included in the starter, so it needs no third-party plugin or lockfile
+entry. Switch themes during a session with `:colorscheme <name>`; Neovim can
+complete available schemes after `:colorscheme` when you press Tab. A runtime
+selection lasts for the current session, and the shared Ember Hollow default
+is restored on the next start.
+
 ## Configure once in Gallatin
 
 Edit these files, submit a Gallatin PR, then update both hosts to its revision
@@ -52,8 +59,9 @@ and activate Home Manager:
 - `config/lua/config/options.lua`: editor options.
 - `config/lua/config/keymaps.lua`: key mappings.
 - `config/lua/config/autocmds.lua`: autocommands.
+- `config/colors/ember-hollow.lua`: the shared Rex Ember Hollow palette.
 - `config/lua/plugins/*.lua`: plugins and overrides. The starter's `example.lua`
-  remains disabled until you deliberately enable or replace it.
+  remains disabled; `ember-hollow.lua` selects the shared startup colorscheme.
 - `lazyvim.json`: shared optional extras selection.
 - `lazy-lock.json`: shared plugin commits.
 

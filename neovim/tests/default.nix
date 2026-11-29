@@ -29,6 +29,10 @@ pkgs.runCommand "lazyvim-activation-check"
     ];
   }
   ''
+    ${pkgs.neovim-unwrapped}/bin/nvim --clean --headless -u NONE \
+      --cmd 'set rtp^=${../config}' \
+      -c "lua dofile('${./test_colorscheme.lua}')" \
+      -c 'qa!'
     python3 ${./test_activation.py} ${activation} ${pkgs.vimPlugins.lazy-nvim.src}
     touch "$out"
   ''
