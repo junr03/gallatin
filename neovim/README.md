@@ -23,8 +23,11 @@ installs its former plugins and mappings. Neovim becomes the default editor,
 and `vi` and `vim` launch Neovim.
 
 Home Manager links the complete starter configuration, installs writable
-copies of the shared `lazy-lock.json` and `lazyvim.json`, and runs
-`nvim --headless '+Lazy! restore'` to install or restore the locked plugins.
+copies of the shared `lazy-lock.json` and `lazyvim.json`, and bootstraps missing
+plugins with `nvim --headless '+Lazy! install'`. Bootstrap can rewrite the lock
+before all plugin specs are discovered. Activation copies the shared lock again
+and runs `nvim --headless '+Lazy! restore'` in a fresh process to discard that
+bootstrap lock and its in-memory cache.
 Activation requires network access and verifies that installed plugin commits
 match Gallatin's lockfile. The Lua files remain read-only; the lockfile and
 extras selection remain writable for LazyVim's normal commands.
@@ -62,3 +65,12 @@ on their next activation. Reopen Neovim after activation if it was running.
 
 Run `:LazyHealth` for interactive health checks. Space is the starter's
 leader; see the [LazyVim keymaps](https://www.lazyvim.org/keymaps).
+
+Run the offline activation regression check with:
+
+```sh
+nix-build --no-out-link -E 'with import <nixpkgs> {}; callPackage ./neovim/tests {}'
+```
+
+It exercises first installation, repeated activation, drift repair, dry runs,
+and invalid-lock failures using local Git repositories and isolated XDG paths.
