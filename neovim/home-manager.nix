@@ -36,20 +36,29 @@ in
     recursive = true;
   };
 
-  # lazy.nvim rewrites its lockfile, so install a writable copy of our shared
-  # lock and restore it after the configuration links are in place.
-  home.activation.lazyvimPlugins = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    run install -m 644 ${./lazy-lock.json} ${lib.escapeShellArg "${config.xdg.configHome}/nvim/lazy-lock.json"}
-    run install -m 644 ${./lazyvim.json} ${lib.escapeShellArg "${config.xdg.configHome}/nvim/lazyvim.json"}
-    run env \
-      PATH=${lib.makeBinPath tools}:"$PATH" \
-      XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
-      XDG_DATA_HOME=${lib.escapeShellArg config.xdg.dataHome} \
-      XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome} \
-      XDG_CACHE_HOME=${lib.escapeShellArg config.xdg.cacheHome} \
-      GALLATIN_LAZYVIM_LOCKFILE=${./lazy-lock.json} \
-      ${config.programs.neovim.finalPackage}/bin/nvim --headless \
-      '+Lazy! restore' \
-      '+luafile ${./verify-plugins.lua}' +qa
-  '';
+  # Bootstrap can discover plugin specs in several rounds and rewrite the
+  # writable lockfile before every plugin is known. Restore our lock again in
+  # a fresh Neovim process, after bootstrap has finished discovering plugins.
+  home.activation.lazyvimPlugins = lib.hm.dag.entryAfter [ "linkGeneration" ] (
+    let
+      lockfile = lib.escapeShellArg "${config.xdg.configHome}/nvim/lazy-lock.json";
+      neovim = args: ''
+        run env \
+          PATH=${lib.makeBinPath tools}:"$PATH" \
+          XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
+          XDG_DATA_HOME=${lib.escapeShellArg config.xdg.dataHome} \
+          XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome} \
+          XDG_CACHE_HOME=${lib.escapeShellArg config.xdg.cacheHome} \
+          GALLATIN_LAZYVIM_LOCKFILE=${./lazy-lock.json} \
+          ${config.programs.neovim.finalPackage}/bin/nvim --headless ${args}
+      '';
+    in
+    ''
+      run install -m 644 ${./lazy-lock.json} ${lockfile}
+      run install -m 644 ${./lazyvim.json} ${lib.escapeShellArg "${config.xdg.configHome}/nvim/lazyvim.json"}
+      ${neovim "'+Lazy! install' +qa"}
+      run install -m 644 ${./lazy-lock.json} ${lockfile}
+      ${neovim "'+Lazy! restore' '+luafile ${./verify-plugins.lua}' +qa"}
+    ''
+  );
 }
