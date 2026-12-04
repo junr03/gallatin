@@ -1,0 +1,74 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  aliases = {
+    ll = "ls -alF";
+    la = "ls -A";
+    l = "ls -CF";
+    agents = "tmux new-session -A -s agents";
+  };
+  environment = ''
+    # Old installers leave binaries in ~/.local/bin. The Nix profile owns
+    # managed commands; preserve that directory only as a fallback.
+    export PATH="${config.home.profileDirectory}/bin:$HOME/.local/bin:$HOME/bin:$PATH"
+  '';
+in
+{
+  programs.bash = {
+    enable = true;
+    shellAliases = aliases;
+    initExtra = environment;
+    profileExtra = environment;
+  };
+  programs.zsh = {
+    enable = true;
+    shellAliases = aliases;
+    initContent = lib.mkOrder 1500 environment;
+    profileExtra = environment;
+  };
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+  programs.mise.enable = true;
+  programs.fzf.enable = true;
+  programs.gh = {
+    enable = true;
+    gitCredentialHelper.enable = true;
+  };
+  programs.git = {
+    enable = true;
+    settings = {
+      init.defaultBranch = "main";
+      pull.rebase = true;
+    };
+  };
+  home.file.".tmux.conf".text = "source-file ~/.config/tmux/tmux.conf\n";
+  programs.tmux = {
+    enable = true;
+    mouse = true;
+    historyLimit = 100000;
+    baseIndex = 1;
+    extraConfig = ''
+      setw -g pane-base-index 1
+      set -g status-interval 5
+      set -g status-left '#S '
+      set -g status-right '%Y-%m-%d %H:%M '
+      bind r source-file ~/.tmux.conf \; display-message "tmux config reloaded"
+    '';
+  };
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    matchBlocks."github.com" = {
+      hostname = "github.com";
+      user = "git";
+      identityFile = "${config.home.homeDirectory}/.ssh/github";
+      identitiesOnly = true;
+    };
+  };
+}
