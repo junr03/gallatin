@@ -26,5 +26,25 @@ without fetching or building.
 
 `build` builds the system and user configuration without activation. On Hyalite
 it builds both the System Manager and Home Manager layers. `check` builds the selected target and its family regression checks. Root CI
-runs the full flake checks separately. `update` updates the flake lock; the command reports that explicit
-application, plugin, and skill pins still require separate review and updates.
+runs the full flake checks separately. `update` updates the flake lock, shared skills repository revision, and runner
+release pins using GitHub’s official release asset digests. It reports each
+application, plugin, image, and compatibility pin that
+requires manual review and updating. It exits with status 2 while those manual
+updates remain outstanding.
+
+`nix run .#switch` builds every selected layer before recording the current
+system and user generations and activating in system-then-user order. Examples
+cannot be activated. If a previous generation does not exist, review the
+first-adoption recovery procedure and pass `--first-activation`; the missing
+layer cannot be restored by the paired rollback command. After manually
+restoring a failed first adoption, `nix run .#acknowledge-recovery` records
+that recovery so a new switch can proceed. A partial failure
+reports completed and attempted layers. `nix run .#rollback` restores the
+recorded pair, reports failures, and does not restore application data.
+
+Hyalite reloads the user service manager and refreshes the keepalive timer. Rex
+is always reported as a pending handoff; from another session, run
+`nix run .#handoff` to start the socket, restart Rex, verify both, and record completion. Electricpeak
+switching is refused from an active agent or Rex session so it can be performed
+from a separate session. First host activations, service handoff verification,
+and application-data recovery remain rollout tasks.

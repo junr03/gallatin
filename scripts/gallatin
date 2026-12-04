@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import activation
 
 PROFILES = {'blacktail': ('personal', 'work', 'runner'), 'electricpeak': ('server',), 'hyalite': ('ubuntu',)}
 
@@ -30,7 +31,7 @@ def target(selection):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['setup', 'check', 'build', 'update'])
+    parser.add_argument('action', choices=['setup', 'check', 'build', 'update', 'switch', 'rollback', 'handoff', 'acknowledge-recovery'])
     parser.add_argument('--family', choices=PROFILES)
     parser.add_argument('--profile')
     parser.add_argument('--host', help='Blacktail computer name')
@@ -41,6 +42,7 @@ def main():
     parser.add_argument('--source', type=Path, help='public Git checkout (default: current checkout)')
     parser.add_argument('--private-source', help='private Git repository path or URL')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--first-activation', action='store_true', help='allow missing previous generations after reviewing first-adoption recovery')
     args = parser.parse_args()
     path = settings_path()
     try:
@@ -70,12 +72,29 @@ def main():
             os.replace(temp_path, path)
             print(f'Saved selection to {path}')
             return 0
+        if args.action in ('switch', 'rollback', 'handoff', 'acknowledge-recovery') and selection.get('example'):
+            raise ValueError('public examples cannot be activated')
         if args.dry_run:
-            if args.action == 'build':
+            if args.action in ('build', 'switch'):
                 print('\n'.join(target(selection)))
             else:
                 print(args.action, family or '', profile or '')
             return 0
+        if args.action == 'acknowledge-recovery':
+            with activation.operation_lock():
+                activation.acknowledge_recovery(selection)
+            print('Recorded manual recovery acknowledgement; verify all services separately.')
+            return 0
+        if args.action == 'handoff':
+            with activation.operation_lock():
+                activation.complete_handoff(selection)
+            return 0
+        if args.action == 'rollback':
+            with activation.operation_lock():
+                activation.rollback(selection)
+            return 0
+        if args.action == 'switch' and family == 'electricpeak' and (os.environ.get('INVOCATION_ID') or os.environ.get('REX_BIN_DIR')):
+            raise ValueError('switch from another session so the active agent or terminal service cannot be interrupted')
         source = args.source or Path(subprocess.run(['git', 'rev-parse', '--show-toplevel'], check=True, text=True, stdout=subprocess.PIPE).stdout.strip())
         if args.action == 'update':
             subprocess.run(['nix', 'flake', 'update', '--flake', str(source)], check=True)
@@ -110,9 +129,20 @@ def main():
                 attrs += [f'checks.{system}.{name}' for name in checks[family]]
             command = ['nix', 'build', '--no-link', '--no-write-lock-file'] + overrides + [flake + '#' + attr for attr in attrs]
             print('+', shlex.join(command), flush=True)
-            subprocess.run(command, check=True)
+            if args.action == 'switch':
+                with activation.operation_lock():
+                    built = []
+                    for attr in attrs:
+                        result = subprocess.run(['nix', 'build', '--json', '--no-link', '--no-write-lock-file'] + overrides + [flake + '#' + attr], check=True, text=True, stdout=subprocess.PIPE)
+                        output = json.loads(result.stdout)
+                        if len(output) != 1 or 'out' not in output[0]['outputs']:
+                            raise ValueError('build did not return one output path')
+                        built.append(output[0]['outputs']['out'])
+                    activation.switch(selection, built, args.first_activation)
+            else:
+                subprocess.run(command, check=True)
         return 0
-    except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         print(f'gallatin: {error}', file=sys.stderr)
         return 1
 

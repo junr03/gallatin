@@ -52,11 +52,65 @@ class CommandsTest(unittest.TestCase):
         self.assertIn('hyalite-example-system', call)
         self.assertNotIn('switch', call)
 
+    def test_blacktail_host_values_use_flake_input_overrides(self):
+        source = self.root / 'source'
+        (source / 'scripts').mkdir(parents=True)
+        assemble = source / 'scripts/assemble'
+        assemble.write_text("#!/usr/bin/env python3\nimport pathlib, sys\npathlib.Path(sys.argv[sys.argv.index('--output') + 1]).mkdir()\n")
+        assemble.chmod(0o755)
+        binary = self.root / 'bin'
+        binary.mkdir()
+        nix = binary / 'nix'
+        nix.write_text("#!/usr/bin/env python3\nimport os,pathlib,sys\npathlib.Path(os.environ['NIX_LOG']).write_text(' '.join(sys.argv[1:]))\n")
+        nix.chmod(0o755)
+        self.env.update({'PATH': str(binary) + os.pathsep + self.env['PATH'], 'NIX_LOG': str(self.root / 'nix.log')})
+        result = self.run_command('build', '--family', 'blacktail', '--profile', 'personal', '--username', 'sample', '--host', 'sample-mac', '--source', str(source))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        call = (self.root / 'nix.log').read_text()
+        self.assertIn('--override-input blacktailUsername', call)
+        self.assertIn('--override-input blacktailMacName', call)
+
+    def test_build_failure_prevents_switch(self):
+        source = self.root / 'source'
+        (source / 'scripts').mkdir(parents=True)
+        assemble = source / 'scripts/assemble'
+        assemble.write_text("#!/usr/bin/env python3\nimport pathlib, sys\npathlib.Path(sys.argv[sys.argv.index('--output') + 1]).mkdir()\n")
+        assemble.chmod(0o755)
+        binary = self.root / 'bin'
+        binary.mkdir()
+        nix = binary / 'nix'
+        nix.write_text("#!/bin/sh\nexit 1\n")
+        nix.chmod(0o755)
+        self.env['PATH'] = str(binary) + os.pathsep + self.env['PATH']
+        self.env['XDG_STATE_HOME'] = str(self.root / 'state')
+        result = self.run_command('switch', '--family', 'hyalite', '--profile', 'ubuntu', '--source', str(source))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
+
     def test_family_override_drops_other_family_host_settings(self):
         self.assertEqual(self.run_command('setup', '--family', 'blacktail', '--profile', 'personal',
                                           '--host', 'sample', '--username', 'sample').returncode, 0)
         result = self.run_command('build', '--family', 'hyalite', '--profile', 'ubuntu', '--example', '--dry-run')
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_update_reports_incomplete_after_automated_steps(self):
+        import importlib.util
+        import sys
+        from unittest.mock import patch
+        scripts = str(SCRIPT.parent)
+        with patch.object(sys, 'path', [scripts] + sys.path):
+            spec = importlib.util.spec_from_file_location('gallatin_test', SCRIPT)
+            if spec is None:
+                from importlib.machinery import SourceFileLoader
+                loader = SourceFileLoader('gallatin_test', str(SCRIPT))
+                spec = importlib.util.spec_from_loader(loader.name, loader)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            with patch.object(sys, 'argv', ['gallatin', 'update', '--source', str(self.root)]), \
+                 patch.dict(os.environ, self.env, clear=True), \
+                 patch.object(module.subprocess, 'run') as run:
+                self.assertEqual(module.main(), 2)
+                self.assertEqual(run.call_count, 2)
 
     def test_update_does_not_require_a_selection(self):
         self.assertEqual(self.run_command('update', '--dry-run').returncode, 0)
