@@ -104,5 +104,5 @@
         );
       };
     in
-    lib.foldl' lib.recursiveUpdate shared families;
+    lib.foldl' lib.recursiveUpdate (lib.recursiveUpdate shared (import ./scripts/commands.nix { inherit nixpkgs systems; })) families;
 }
