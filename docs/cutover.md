@@ -2,6 +2,20 @@
 
 Do not activate a candidate as part of CI. Record the original repository revisions and the last working system and user generations for each target outside Git, along with backup locations and the exact public/private pair. Retain the original repositories until every target has passed its cutover checks.
 
+## Rollout status
+
+The first Blacktail work-profile Mac completed its manual cutover on 2026-12-04,
+using public revision `7ccfffad2eb0e80ddda045829ae155831efa5ab8` and private
+revision `0d7899216a7cb1d9de1a74b96c41bddb3408a446`. System and user activation,
+fresh-shell tools, private Git access, the Nix daemon and the existing Rex session
+were verified. Recovery metadata and the previous generation are retained locally.
+
+Blacktail's cutover is accepted as done. A subsequent interactive Neovim check
+found a Blink completion incompatibility; the shared fix restores Blink v1.10.2
+and adds completion loading to activation verification. Applying this follow-up fix remains
+pending. This acceptance covers the tested Mac; other Mac profiles,
+Electricpeak and Hyalite have not been marked complete by this record.
+
 ## Prepare each target
 
 Start with a supported installed OS, Nix, Git and access to the private source and its existing secret stores. On macOS install the Xcode command-line tools and Homebrew prerequisites; on Linux ensure systemd and sudo are available. Hyalite additionally needs System Manager and a working Ubuntu account; Ubuntu continues to own the base OS. Bootstrap secret-store access using its established host-specific procedure, never by putting resolved credentials in Git or CI logs. Restore required mutable data from its existing backup before starting dependent services.

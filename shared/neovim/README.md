@@ -24,7 +24,11 @@ before all plugin specs are discovered. Activation copies the shared lock again
 and runs `nvim --headless '+Lazy! restore'` in a fresh process to discard that
 bootstrap lock and its in-memory cache.
 Activation requires network access and verifies that installed plugin commits
-match Gallatin's lockfile. The Lua files remain read-only; the lockfile and
+match Gallatin's lockfile. A final fresh process loads Blink completion and checks
+its configuration and LSP capabilities, including errors deferred by lazy.nvim.
+Blink stays on v1.10.2 with a v1 version constraint because the pinned LazyVim
+configuration does not support v2's dependencies and options. Upgrade these together.
+The Lua files remain read-only; the lockfile and
 extras selection remain writable for LazyVim's normal commands.
 
 Existing unmanaged files that collide with starter files must be moved aside
@@ -76,4 +80,5 @@ nix-build --no-out-link -E 'with import <nixpkgs> {}; callPackage ./shared/neovi
 ```
 
 It exercises first installation, repeated activation, drift repair, dry runs,
-and invalid-lock failures using local Git repositories and isolated XDG paths.
+invalid-lock failures, and completion dependency failures using local Git repositories
+and isolated XDG paths.
