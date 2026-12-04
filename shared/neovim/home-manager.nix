@@ -61,6 +61,7 @@ in
         ${neovim "'+Lazy! install' +qa"}
         run install -m 644 ${./lazy-lock.json} ${lockfile}
         ${neovim "'+Lazy! restore' '+luafile ${./verify-plugins.lua}' +qa"}
+        ${neovim "'+luafile ${./verify-completion.lua}' +qa"}
       ''
     );
   };

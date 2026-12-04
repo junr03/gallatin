@@ -47,15 +47,33 @@ def main():
         locked = commit(theme, "locked theme")
         newer = commit(theme, "newer theme")
 
-        # This plugin imports another plugin's spec only after it is cloned,
-        # reproducing LazyVim's multi-round discovery on a fresh installation.
+        # Match the real failure: a lazy completion module requires an undeclared
+        # dependency, while its checkout still matches the lockfile exactly.
+        blink = root / "blink.cmp"
+        repository(blink)
+        module = blink / "lua/blink/cmp/init.lua"
+        module.parent.mkdir(parents=True)
+        module.write_text('return {setup = function() end, get_lsp_capabilities = function() return {} end}\n')
+        good_blink = commit(blink, "working completion")
+        module.write_text('require("blink.lib")\nreturn {}\n')
+        bad_blink = commit(blink, "missing completion dependency")
+        module.write_text('return {setup = function() end, get_lsp_capabilities = function() return {} end}\n')
+        restored_blink = commit(blink, "restore working completion")
+        module.write_text('return {setup = function() error("invalid completion config") end, '
+                          'get_lsp_capabilities = function() return {} end}\n')
+        bad_config = commit(blink, "broken completion config")
+
+        # Discover the other plugins only after cloning this spec provider.
         seed = root / "seed"
         repository(seed)
         specs = seed / "lua/fixture"
         specs.mkdir(parents=True)
         (specs / "plugins.lua").write_text(
             'return {{url = ' + json.dumps(theme.as_uri())
-            + ', name = "tokyonight.nvim", lazy = true}}\n'
+            + ', name = "tokyonight.nvim", lazy = true}, {url = '
+            + json.dumps(blink.as_uri())
+            + ', name = "blink.cmp", lazy = true, config = function() '
+            + 'require("blink.cmp").setup() end}}\n'
         )
         seed_commit = commit(seed, "plugin spec")
         config = root / "config/nvim"
@@ -75,6 +93,7 @@ def main():
             name: {"branch": "main", "commit": revision}
             for name, revision in {
                 "seed": seed_commit,
+                "blink.cmp": good_blink,
                 "tokyonight.nvim": locked,
                 "lazy.nvim": lazy_commit,
             }.items()
@@ -118,6 +137,26 @@ def main():
             for name in ["seed", "tokyonight.nvim"]:
                 assert written[name] == lock[name], (name, written, lock)
             print("PASS:", scenario, flush=True)
+
+        lock["blink.cmp"]["commit"] = bad_blink
+        shared.write_text(json.dumps(lock))
+        result = activate()
+        assert result.returncode != 0, result.stdout
+        assert "blink.lib" in result.stdout, result.stdout
+        print("PASS: locked completion with a missing dependency fails activation", flush=True)
+
+        lock["blink.cmp"]["commit"] = bad_config
+        shared.write_text(json.dumps(lock))
+        result = activate()
+        assert result.returncode != 0, result.stdout
+        assert "invalid completion config" in result.stdout, result.stdout
+        print("PASS: deferred completion configuration errors fail activation", flush=True)
+
+        lock["blink.cmp"]["commit"] = restored_blink
+        shared.write_text(json.dumps(lock))
+        result = activate()
+        assert result.returncode == 0, result.stdout
+        print("PASS: repaired completion is verified in a fresh process", flush=True)
 
         lock["tokyonight.nvim"]["commit"] = "0" * 40
         shared.write_text(json.dumps(lock))
