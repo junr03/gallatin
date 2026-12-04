@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Assemble committed public and private configuration without modifying either source."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+DEFAULT_PUBLIC = Path(__file__).resolve().parent.parent
+DEFAULT_PRIVATE = 'git@github.com:junr03/gallatin-sensitive.git'
+
+
+def git(*args, cwd=None, output=True):
+    return subprocess.run(['git', *map(str, args)], cwd=cwd, check=True,
+                          stdout=subprocess.PIPE if output else None,
+                          stderr=subprocess.PIPE).stdout
+
+
+def commit(repo, revision):
+    if not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('revision must be a full lowercase 40-character commit SHA')
+    result = git('rev-parse', '--verify', f'{revision}^{{commit}}', cwd=repo).decode().strip()
+    if result != revision:
+        raise ValueError('revision must identify a commit, not a tag')
+    return result
+
+
+def export(repo, revision, destination):
+    archive = subprocess.Popen(['git', 'archive', revision], cwd=repo, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE)
+    extract = subprocess.run(['tar', '-x', '-C', str(destination)], stdin=archive.stdout,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    archive.stdout.close()
+    error = archive.stderr.read()
+    archive_status = archive.wait()
+    if archive_status or extract.returncode:
+        raise RuntimeError((error or extract.stderr).decode(errors='replace').strip())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--public-source', type=Path, default=DEFAULT_PUBLIC)
+    parser.add_argument('--public-revision', help='full commit SHA (default: public HEAD)')
+    parser.add_argument('--private-source', default=DEFAULT_PRIVATE)
+    parser.add_argument('--private-revision', help='full commit SHA (default: public private-revision file)')
+    parser.add_argument('--public-only', action='store_true', help='do not fetch private configuration')
+    parser.add_argument('--output', required=True, type=Path, help='new assembly directory')
+    args = parser.parse_args()
+    if args.public_only and args.private_revision:
+        parser.error('--public-only cannot be combined with --private-revision')
+    output = args.output.absolute()
+    if output.exists() or output.is_symlink():
+        parser.error('output already exists')
+    if not output.parent.is_dir():
+        parser.error('output parent does not exist')
+    try:
+        public_revision = args.public_revision or git('rev-parse', 'HEAD', cwd=args.public_source).decode().strip()
+        public_revision = commit(args.public_source, public_revision)
+        with tempfile.TemporaryDirectory(prefix='.gallatin-assembly-', dir=output.parent) as temporary:
+            tmp = Path(temporary)
+            tree = tmp / 'tree'
+            tree.mkdir(mode=0o700)
+            export(args.public_source, public_revision, tree)
+            metadata = tree / '.gallatin-assembly.json'
+            if metadata.exists() or metadata.is_symlink():
+                raise ValueError('public revision already contains .gallatin-assembly.json')
+            private_revision = None
+            if not args.public_only:
+                pin = tree / 'private-revision'
+                private_revision = args.private_revision or (pin.read_text().strip() if pin.is_file() else '')
+                if not re.fullmatch(r'[0-9a-f]{40}', private_revision):
+                    raise ValueError('missing or invalid private revision: expected a full lowercase 40-character commit SHA')
+                private = tmp / 'private'
+                git('clone', '--quiet', '--no-checkout', '--', args.private_source, private, output=False)
+                try:
+                    commit(private, private_revision)
+                except subprocess.CalledProcessError:
+                    git('fetch', '--quiet', 'origin', private_revision, cwd=private, output=False)
+                    commit(private, private_revision)
+                destination = tree / 'sensitive'
+                if destination.exists() or destination.is_symlink():
+                    raise ValueError('public revision already contains sensitive/')
+                destination.mkdir()
+                export(private, private_revision, destination)
+            metadata.write_text(json.dumps({
+                'publicRevision': public_revision, 'privateRevision': private_revision,
+            }, indent=2) + '\n')
+            tree.rename(output)
+        print(f'Assembled public {public_revision}' + (f' and private {private_revision}' if private_revision else ' (public only)'))
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        detail = error.stderr.decode(errors='replace').strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
+        print(f'assembly failed: {detail}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
