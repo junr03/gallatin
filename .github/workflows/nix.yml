@@ -48,6 +48,8 @@ jobs:
       - name: Python and Ruby regressions
         if: runner.os == 'Linux'
         run: |
+          # Nix, not the shell, expands builtins.currentSystem.
+          # shellcheck disable=SC2016
           nix shell --impure --expr 'let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}; in pkgs.python3.withPackages (p: [ p.tomlkit ])' --command bash -c "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s blacktail/tests -p 'test_*.py' && python3 -m unittest discover -s electricpeak/scripts/tests -p 'test_*.py'"
           ruby blacktail/tests/test_muse_download_strategy.rb
       - name: Verify generated Compose modules and service images
@@ -56,7 +58,9 @@ jobs:
           cd electricpeak
           ./containers/generate-docker-modules.sh
           git diff --exit-code -- containers/source
-          ./scripts/verify-service-images.sh
+          # Nix, not the shell, expands builtins.currentSystem.
+          # shellcheck disable=SC2016
+          nix shell --impure --expr 'let pkgs = (builtins.getFlake (toString ../.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}; in pkgs.poppler-utils' --command ./scripts/verify-service-images.sh
       - name: Build native checks and public examples
         env:
           SYSTEM: ${{ matrix.system }}
