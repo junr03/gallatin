@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Select merged changes that can affect the Electricpeak configuration."""
+import subprocess
+import sys
+
+
+def main():
+    if len(sys.argv) != 3:
+        print('usage: electricpeak-deploy-needed BASE HEAD', file=sys.stderr)
+        return 2
+    base, head = sys.argv[1:]
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', base, head]).returncode:
+        print('deployment baseline is not an ancestor of main', file=sys.stderr)
+        return 2
+    paths = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z', base, head]).decode().split('\0')
+    files = {'flake.nix', 'flake.lock', 'private-revision', 'scripts/assemble'}
+    prefixes = ('electricpeak/', 'shared/')
+    return 0 if any((path in files or path.startswith(prefixes)) and not path.lower().endswith(('.md', '.mdx', '.rst')) and '/docs/' not in path for path in paths if path) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
