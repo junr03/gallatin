@@ -1,0 +1,50 @@
+# Configuration commands
+
+Run commands from a Gallatin Git checkout. They assemble its committed `HEAD`;
+uncommitted edits are not included. `--source` selects another checkout. A
+production command fetches the exact revision in `private-revision`; use
+`--private-source` for a local private checkout or a different authorized Git
+source. Public examples use `--example` and do not fetch private configuration.
+
+Save local defaults outside Git:
+
+```sh
+nix run .#setup -- --family blacktail --profile personal --username USER --host MAC_NAME
+nix run .#build
+nix run .#build -- --profile runner
+nix run .#check
+```
+
+Settings live in `$XDG_CONFIG_HOME/gallatin/selection.json` (or
+`~/.config/gallatin/selection.json`). Explicit options override saved values.
+Profiles are `personal`, `work`, and `runner` for Blacktail; `server` for
+Electricpeak; and `ubuntu` for Hyalite. `--host` and `--username` are Blacktail
+computer and account overrides. The other families currently expose one host
+configuration each and reject those overrides. `--example` and `--production`
+select public examples or private configurations. `--dry-run` prints targets
+without fetching or building.
+
+`build` builds the system and user configuration without activation. On Hyalite
+it builds both the System Manager and Home Manager layers. `check` builds the selected target and its family regression checks. Root CI
+runs the full flake checks separately. `update` updates the flake lock, shared skills repository revision, and runner
+release pins using GitHub’s official release asset digests. It reports each
+application, plugin, image, and compatibility pin that
+requires manual review and updating. It exits with status 2 while those manual
+updates remain outstanding.
+
+`nix run .#switch` builds every selected layer before recording the current
+system and user generations and activating in system-then-user order. Examples
+cannot be activated. If a previous generation does not exist, review the
+first-adoption recovery procedure and pass `--first-activation`; the missing
+layer cannot be restored by the paired rollback command. After manually
+restoring a failed first adoption, `nix run .#acknowledge-recovery` records
+that recovery so a new switch can proceed. A partial failure
+reports completed and attempted layers. `nix run .#rollback` restores the
+recorded pair, reports failures, and does not restore application data.
+
+Hyalite reloads the user service manager and refreshes the keepalive timer. Rex
+is always reported as a pending handoff; from another session, run
+`nix run .#handoff` to start the socket, restart Rex, verify both, and record completion. Electricpeak
+switching is refused from an active agent or Rex session so it can be performed
+from a separate session. First host activations, service handoff verification,
+and application-data recovery remain rollout tasks.

@@ -1,0 +1,2 @@
+# Unified diff context preserves leading markers and Go indentation.
+electricpeak/modules/onepassword-secrets/opnix-client-lifetime.patch whitespace=-space-before-tab,-blank-at-eol

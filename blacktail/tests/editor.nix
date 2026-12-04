@@ -1,0 +1,52 @@
+{
+  home-manager,
+  pkgs,
+  rex,
+}:
+let
+  username = "editor-test";
+  host = import ../modules/home-manager.nix {
+    config.users.users.${username}.home = "/Users/${username}";
+    inherit pkgs rex;
+    inherit (pkgs) lib;
+    hostProfile = {
+      inherit username;
+      ssh = { };
+      keysDirectory = ./fixtures;
+      git = {
+        signingKey = "editor-test";
+        signer = "ssh-keygen";
+        name = "Editor Test";
+        email = "editor@example.test";
+      };
+    };
+    hostProfileLineage = [ "personal" ];
+  };
+  home = home-manager.lib.homeManagerConfiguration {
+    inherit pkgs;
+    extraSpecialArgs = { inherit rex; };
+    modules = host.home-manager.sharedModules ++ [
+      host.home-manager.users.${username}
+      {
+        home.username = username;
+        home.homeDirectory = "/Users/${username}";
+        # This check exercises editor defaults without installing profile-specific files.
+        home.file = pkgs.lib.mkForce { };
+      }
+    ];
+  };
+  cfg = home.config;
+  rexActivation = cfg.home.activation.reloadRexConfig;
+in
+assert cfg.home.sessionVariables.EDITOR == "nvim";
+assert cfg.home.sessionVariables.VISUAL == "nvim";
+assert cfg.programs.git.settings.core.editor == "nvim";
+assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs.neovim.vimAlias;
+assert !cfg.programs.vim.enable;
+assert cfg.home.activation ? lazyvimPlugins;
+assert builtins.elem "linkGeneration" rexActivation.after;
+assert pkgs.lib.hasInfix "--autostart=false server status" rexActivation.data;
+assert pkgs.lib.hasInfix "--autostart=false config reload" rexActivation.data;
+pkgs.runCommand "editor-configuration-check" { } ''
+  touch "$out"
+''

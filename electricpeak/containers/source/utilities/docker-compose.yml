@@ -1,0 +1,232 @@
+# Re-evaluate.
+services:
+  opendashboards:
+    # Owned runtime packaging is maintained in electricpeak-services.
+    image: &opendashboards-image ghcr.io/junr03/electricpeak-services/opendashboards@sha256:7d86a8335ca08d67d41a7d17f8952d6b17d0fcd55b0f43aa8ae9c2d61750231b
+    container_name: opendashboards
+    user: "1000:100"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:mode=1777
+      - /app/.next/cache:uid=1000,gid=100
+    environment:
+      # The private deployment supplies the external HTTPS origin.
+      APP_ORIGIN: https://dashboards.example.invalid
+      OPENDASHBOARDS_PRIVATE_DESTINATIONS_FILE: /run/secrets/private-destinations.json
+      # Sign in with the native Claude Code helper before submitting prompts.
+      LLM_BACKEND: claude-code
+      CLAUDE_CONFIG_DIR: /claude
+      CHATGPT_AUTH_DIR: /chatgpt
+      LLM_MODEL: sonnet
+      # Choices are captured per Build turn, including dashboard generation.
+      LLM_MODELS: >-
+        [{"id":"claude-opus","label":"Claude Opus","backend":"claude-code","model":"opus"},
+         {"id":"claude-haiku","label":"Claude Haiku","backend":"claude-code","model":"haiku"},
+         {"id":"local-qwen","label":"Local Qwen 8B","backend":"openai-compatible","model":"qwen3:8b"}]
+      # Add a chatgpt catalog entry after signing in with an eligible account.
+      # This endpoint serves all OpenAI-compatible choices; readiness gates only
+      # an OpenAI-compatible default, so optional Ollama cannot block Claude.
+      LLM_BASE_URL: http://opendashboards-ollama:11434/v1
+      LLM_WAIT_FOR_MODELS: "true"
+      LLM_PERFORMANCE_METRICS: "true"
+    volumes:
+      - /var/lib/opendashboards/state:/data:ro
+      # Each provider owns its separate protected writable credential directory.
+      - /var/lib/opendashboards/state/claude:/claude
+      - /var/lib/opendashboards/state/chatgpt:/chatgpt
+      - /run/onepassword-secrets/opendashboardsPrivateDestinations:/run/secrets/private-destinations.json:ro
+    depends_on:
+      opendashboards-init:
+        condition: service_completed_successfully
+      opendashboards-db:
+        condition: service_healthy
+    networks:
+      - electricpeak
+      - opendashboards-db
+      - opendashboards-inference
+    restart: unless-stopped
+
+  opendashboards-init:
+    image: *opendashboards-image
+    container_name: opendashboards-init
+    user: "1000:100"
+    command: ["init"]
+    environment:
+      CLAUDE_CONFIG_DIR: /data/claude
+      CHATGPT_AUTH_DIR: /data/chatgpt
+    labels:
+      - "compose2nix.systemd.service.Type=oneshot"
+      - "compose2nix.systemd.service.RemainAfterExit=true"
+      - "compose2nix.systemd.service.TimeoutStartSec=5min"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /var/lib/opendashboards/state:/data
+    restart: "no"
+
+  opendashboards-db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    container_name: opendashboards-db
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      - POSTGRES_USER=opendashboards
+      - POSTGRES_DB=opendashboards
+      - POSTGRES_PASSWORD_FILE=/run/secrets/database-password
+    volumes:
+      - opendashboards-postgres:/var/lib/postgresql/data
+      - /var/lib/opendashboards/state/database-password:/run/secrets/database-password:ro
+    depends_on:
+      opendashboards-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U opendashboards -d opendashboards"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - opendashboards-db
+    restart: unless-stopped
+
+  opendashboards-ollama:
+    # Official Ollama with container-owned model provisioning (ollama-sha variant).
+    image: ghcr.io/junr03/electricpeak-services/opendashboards@sha256:a783df407d3f878f5cf7881a8faa682cd9f508bdb8182122ea02190a948fc554
+    container_name: opendashboards-ollama
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp:mode=1777]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_CONTEXT_LENGTH: "32768"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_INITIAL_MODELS: qwen3:8b
+    volumes:
+      - opendashboards-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/ollama-ready && ollama list >/dev/null"]
+      start_period: 1h
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - opendashboards-inference
+    restart: unless-stopped
+
+  substack-digest:
+    # Published and tested independently in electricpeak-services.
+    image: ghcr.io/junr03/electricpeak-services/substack-digest@sha256:1bbe443ecfb4c40b5366182dde3b5672e2a8b0425ef509fc79f8e19e926bff3d
+    container_name: substack-digest
+    user: "1000:100"
+    restart: "no"
+    labels:
+      - "compose2nix.settings.autoStart=false"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: "256m"
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    environment:
+      - RMAPI_CONFIG_DIR=/data/rmapi
+    volumes:
+      - /var/lib/substack-digest:/data
+      - ${DOCKERCONFDIR}/substack-digest:/config:ro
+      - /run/onepassword-secrets/substackDigestCookies:/run/secrets/substack-cookies.json:ro
+      - /run/onepassword-secrets/substackDigestRemarkableToken:/run/secrets/remarkable-token:ro
+    networks:
+      - electricpeak
+
+  rawbackup:
+    image: ghcr.io/junr03/electricpeak-services/rawbackup@sha256:2cb9bcc7659f0652cdac8cd121ed262869170db065a348e2188a5a5b02a1d8a5
+    container_name: rawbackup
+    volumes:
+      - /var/lib/rawbackup:/data:ro
+      - /var/lib/rawbackup/reconcile:/reconcile
+    networks:
+      - electricpeak
+    restart: unless-stopped
+
+  status:
+    # Static status page, published and tested in electricpeak-services. The
+    # host-side electricpeak-status-collector timer writes status.json; this
+    # container has no Docker socket, host network, or capabilities.
+    image: ghcr.io/junr03/electricpeak-services/status@sha256:9d838a60d2be91202bd2c675b0e9f413defcab3a5a2cb2b20e2ca44653198551
+    container_name: status
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    volumes:
+      - /var/lib/electricpeak-status:/srv/status-data:ro
+    networks:
+      - electricpeak
+    restart: unless-stopped
+
+  contact-sync:
+    # vdirsyncer 0.20.0 in the signed Vdirsyncer-DOCKERIZED 2.6.1 image.
+    image: bleala/vdirsyncer:2.7.0@sha256:734c422e389bca592df6b31e9f9fd402651f64e3243fb9d32e5351e234369aa9
+    container_name: contact-sync
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - AUTODISCOVER=false
+      - AUTOSYNC=true
+      - AUTOUPDATE=false
+      - CRON_TIME=*/15 * * * *
+      - PRE_SYNC_SCRIPT_FILE=/vdirsyncer/require-enabled.sh
+    networks:
+      - electricpeak
+    volumes:
+      - ${DOCKERCONFDIR}/vdirsyncer:/vdirsyncer
+      - /run/onepassword-secrets/vdirsyncerGoogleClientId:/vdirsyncer/secrets/google-client-id:ro
+      - /run/onepassword-secrets/vdirsyncerGoogleClientSecret:/vdirsyncer/secrets/google-client-secret:ro
+      - /run/onepassword-secrets/vdirsyncerIcloudUsername:/vdirsyncer/secrets/icloud-username:ro
+      - /run/onepassword-secrets/vdirsyncerIcloudAppPassword:/vdirsyncer/secrets/icloud-app-password:ro
+
+  foodlog-sync:
+    image: ghcr.io/junr03/foodlog-sync:latest
+    container_name: foodlog-sync
+    user: "${PUID}:${PGID}"
+    command: ["--write", "--poll-interval", "900"]
+    environment:
+      - GOOGLE_DRIVE_FOLDER_ID_FILE=/run/secrets/google-drive-folder-id
+      - GOOGLE_DRIVE_TOKEN_FILE=/run/secrets/google-drive-token.json
+      - CRONOMETER_USERNAME_FILE=/run/secrets/cronometer-username
+      - CRONOMETER_PASSWORD_FILE=/run/secrets/cronometer-password
+      - CRONOMETER_SESSION_PATH=/data/cronometer-session.json
+      - CRONOMETER_ACCOUNT_TZ=${TZ}
+      - FOODLOG_DATABASE_PATH=/data/ledger.sqlite3
+      - FOODLOG_RAW_DIR=/data/raw
+      - FOODLOG_ENABLE_WRITES=true
+    volumes:
+      - ${DOCKERCONFDIR}/foodlog-sync:/data
+      - /run/onepassword-secrets/foodlogGoogleDriveFolderId:/run/secrets/google-drive-folder-id:ro
+      - /run/onepassword-secrets/foodlogGoogleDriveToken:/run/secrets/google-drive-token.json:ro
+      - /run/onepassword-secrets/foodlogCronometerUsername:/run/secrets/cronometer-username:ro
+      - /run/onepassword-secrets/foodlogCronometerPassword:/run/secrets/cronometer-password:ro
+    networks:
+      - electricpeak
+    restart: unless-stopped
+
+networks:
+  opendashboards-inference:
+    name: opendashboards-inference
+  opendashboards-db:
+    name: opendashboards-db
+    internal: true
+  electricpeak:
+    name: electricpeak
+    external: true
+
+volumes:
+  opendashboards-models:
+    name: opendashboards-models
+  opendashboards-postgres:
+    name: opendashboards-postgres
