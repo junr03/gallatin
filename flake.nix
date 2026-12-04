@@ -100,6 +100,7 @@
           {
             shared-skills = pkgs.callPackage ./shared/skills/tests { };
             shared-neovim = pkgs.callPackage ./shared/neovim/tests { };
+            shared-base-packages = import ./shared/base-packages/tests.nix { inherit pkgs; self = inputs.self; };
           }
         );
       };
