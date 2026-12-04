@@ -1,13 +1,10 @@
-name: Nix
-
+name: Public checks
 on:
   pull_request:
   push:
     branches: [main]
-
 permissions:
   contents: read
-
 jobs:
   checks:
     strategy:
@@ -23,6 +20,49 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: cachix/install-nix-action@v31
-      - name: Check examples and regressions on their native platform
-        run: nix flake check --no-write-lock-file --print-build-logs
+      - name: Check publication boundary
+        if: runner.os == 'Linux'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          test ! -e sensitive
+          test ! -e private-config
+          args=()
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            git diff --check "$BASE_SHA"..HEAD
+            while read -r rev; do args+=(--rev "$rev"); done < <(git rev-list "$BASE_SHA"..HEAD)
+          fi
+          python3 electricpeak/scripts/check-public-boundary.py --content-only "${args[@]}"
+          nix develop .#public --command gitleaks git --redact --no-banner .
+      - name: Parse every Nix expression
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            nix-instantiate --parse "$file" >/dev/null
+          done < <(git ls-files -z -- '*.nix')
+      - name: Python and Ruby regressions
+        if: runner.os == 'Linux'
+        run: |
+          nix-shell -p 'python3.withPackages (p: [ p.tomlkit ])' --run "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s blacktail/tests -p 'test_*.py' && python3 -m unittest discover -s electricpeak/scripts/tests -p 'test_*.py'"
+          ruby blacktail/tests/test_muse_download_strategy.rb
+      - name: Verify generated Compose modules and service images
+        if: runner.os == 'Linux'
+        run: |
+          cd electricpeak
+          ./containers/generate-docker-modules.sh
+          git diff --exit-code -- containers/source
+          ./scripts/verify-service-images.sh
+      - name: Build native checks and public examples
+        env:
+          SYSTEM: ${{ matrix.system }}
+        shell: bash
+        run: |
+          nix eval --no-write-lock-file --json ".#checks.$SYSTEM" --apply builtins.attrNames | python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)))' > "$RUNNER_TEMP/checks"
+          while IFS= read -r check; do
+            nix build --no-write-lock-file --no-link --print-build-logs ".#checks.$SYSTEM.$check"
+          done < "$RUNNER_TEMP/checks"
