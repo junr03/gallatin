@@ -28,14 +28,12 @@ select {
 
     # Media-related packages
     { name = ffmpeg; }
-    { name = fd; }
 
     # Node.js development tools
     { name = prettier; }
     { name = nodejs; }
 
     # Text and terminal utilities
-    { name = ripgrep; }
     { name = nixfmt; }
     { name = shellcheck; }
     { name = tmuxinator; }
@@ -54,3 +52,4 @@ select {
     { name = pkg-config; }
   ];
 }
+++ import ../../shared/base-packages { inherit pkgs; }
