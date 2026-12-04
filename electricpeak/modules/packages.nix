@@ -23,8 +23,6 @@ let
     }
     { name = self.packages.${pkgs.stdenv.hostPlatform.system}.codex; }
     { name = compose2nix; }
-    { name = curl; }
-    { name = git; }
     { name = jq; }
     # Not in nixpkgs; see packages/plaid-cli.nix.
     {
@@ -49,6 +47,6 @@ in
     nixpkgs.config.allowUnfreePredicate =
       pkg: builtins.elem (lib.getName pkg) config.electricpeak.unfreePackages;
 
-    environment.systemPackages = map (entry: entry.name) entries;
+    environment.systemPackages = map (entry: entry.name) entries ++ import ../../shared/base-packages { inherit pkgs; };
   };
 }

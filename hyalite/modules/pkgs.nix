@@ -5,7 +5,8 @@
 }:
 {
   home.packages =
-    (with pkgs; [
+    (import ../../shared/base-packages { inherit pkgs; })
+    ++ (with pkgs; [
       awscli2
       aws-iam-authenticator
       argocd
@@ -19,7 +20,6 @@
       rsync
       gnupg
       zip
-      unzip
       zstd
       less
       nettools
