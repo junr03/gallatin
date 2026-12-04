@@ -48,7 +48,7 @@ jobs:
       - name: Python and Ruby regressions
         if: runner.os == 'Linux'
         run: |
-          nix-shell -p 'python3.withPackages (p: [ p.tomlkit ])' --run "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s blacktail/tests -p 'test_*.py' && python3 -m unittest discover -s electricpeak/scripts/tests -p 'test_*.py'"
+          nix shell --impure --expr 'let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}; in pkgs.python3.withPackages (p: [ p.tomlkit ])' --command bash -c "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s blacktail/tests -p 'test_*.py' && python3 -m unittest discover -s electricpeak/scripts/tests -p 'test_*.py'"
           ruby blacktail/tests/test_muse_download_strategy.rb
       - name: Verify generated Compose modules and service images
         if: runner.os == 'Linux'
