@@ -13,6 +13,7 @@ Status: interview decisions recorded; ready for final design review. Implementat
 - Decide host activation separately from code migration.
 - Use one root flake and lockfile, with family-specific outputs, local shared imports, and named compatibility exceptions.
 - Place reusable features under `shared/<feature>/`, alongside top-level `blacktail/`, `electricpeak/`, and `hyalite/` trees. Shared features own modules, assets, and tests; families own composition. Keep root scripts and documentation. Leave `electricpeak-services` outside this consolidation.
+- Maintain the common package list in `shared/base-packages/default.nix`; Blacktail and Electricpeak install it as system packages, and Hyalite installs it through Home Manager.
 - Upgrade all Nix inputs and explicitly pinned applications, tools, and plugins managed by these repositories to current compatible versions on their selected release tracks. Preserve machine roles, package selections, and persistent-state compatibility settings. Ubuntu's base OS and unmanaged software are outside upgrade scope.
 - Pin one exact private revision and assemble it through a common command for authorized local builds and trusted CI; replace family-specific submodule mechanisms.
 - Give the private repository a shared layer for common identities and settings plus explicit family/host overrides. Credentials remain in their existing secret stores or runtime delivery mechanisms.
