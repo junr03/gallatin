@@ -16,9 +16,9 @@
 
   # Left prompt segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
+      context                   # user@host
       dir                       # current directory
       vcs                       # git status
-      context                   # user@host
       command_execution_time    # previous command duration
       virtualenv                # python virtual environment
       prompt_char               # prompt symbol
@@ -73,9 +73,6 @@
   typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%7F%n%f%007F@%m%f'
   # Context format when not root: user@host. The whole thing grey.
   typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%007F%n@%m%f'
-  # Don't show context unless root or in SSH.
-  typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO}_CONTENT_EXPANSION=
-
   # Show previous command duration only if it's >= 5s.
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_THRESHOLD=5
   # Don't show fractional seconds. Thus, 7s rather than 7.3s.
