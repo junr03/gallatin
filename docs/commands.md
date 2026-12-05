@@ -24,6 +24,21 @@ configuration each and reject those overrides. `--example` and `--production`
 select public examples or private configurations. `--dry-run` prints targets
 without fetching or building.
 
+`check`, `build`, `switch`, `rollback`, and `handoff` show short phase updates.
+Homebrew, npm, Neovim, Nix diagnostics and command details go to the printed log
+under `$XDG_STATE_HOME/gallatin/logs` (default `~/.local/state/gallatin/logs`).
+Logs are owner-readable only and may contain private configuration details;
+review them before sharing. On failure, the last diagnostic lines are also
+printed, and the command exits unsuccessfully. Sudo and SSH authentication
+prompts remain interactive. Long phases report progress every 15 seconds.
+
+For full live output, use `nix run .#switch -- --verbose` (also supported by
+the other commands above). Logs are retained until you remove them. Nix may
+print its own messages while building the command wrapper before Gallatin starts.
+The wrapper uses the host's installed Nix client so it understands that host's
+Nix settings. Blacktail's saved username and computer name are applied only to
+the temporary assembly's relative inputs; the checkout and lockfile stay unchanged.
+
 `build` builds the system and user configuration without activation. On Hyalite
 it builds both the System Manager and Home Manager layers. `check` builds the selected target and its family regression checks. Root CI
 runs the full flake checks separately. `update` updates the flake lock, shared skills repository revision, and runner

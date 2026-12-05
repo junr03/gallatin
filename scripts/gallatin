@@ -4,11 +4,11 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shlex
 import subprocess
 import sys
 import tempfile
 import activation
+from command_output import Reporter
 
 PROFILES = {'blacktail': ('personal', 'work', 'runner'), 'electricpeak': ('server',), 'hyalite': ('ubuntu',)}
 
@@ -42,9 +42,11 @@ def main():
     parser.add_argument('--source', type=Path, help='public Git checkout (default: current checkout)')
     parser.add_argument('--private-source', help='private Git repository path or URL')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--verbose', action='store_true', help='stream full command output as well as saving the log')
     parser.add_argument('--first-activation', action='store_true', help='allow missing previous generations after reviewing first-adoption recovery')
     args = parser.parse_args()
     path = settings_path()
+    report = None
     try:
         saved = json.loads(path.read_text()) if path.exists() else {}
         selection = saved | {key: getattr(args, key) for key in ('family', 'profile', 'host', 'username', 'example', 'private_source') if getattr(args, key) is not None}
@@ -80,6 +82,11 @@ def main():
             else:
                 print(args.action, family or '', profile or '')
             return 0
+        if args.action not in ('update', 'acknowledge-recovery'):
+            report = Reporter(args.verbose)
+            activation.command_runner = report.run
+            print(f'Gallatin {args.action}: {family}/{profile}', flush=True)
+            print(f'Log: {report.path}', flush=True)
         if args.action == 'acknowledge-recovery':
             with activation.operation_lock():
                 activation.acknowledge_recovery(selection)
@@ -108,15 +115,16 @@ def main():
                 assemble.append('--public-only')
             elif selection.get('private_source'):
                 assemble += ['--private-source', selection['private_source']]
-            subprocess.run(assemble, check=True)
-            overrides = []
+            report.run(assemble, label="Assembling configuration")
             if family == 'blacktail':
-                for key, input_name, filename in [('username', 'blacktailUsername', 'username'), ('host', 'blacktailMacName', 'name')]:
+                # These inputs are relative paths in the committed lockfile. Apply
+                # local selection only to the disposable assembly, without changing
+                # the checkout or overriding the locked input identities.
+                for key, directory, filename in [('username', 'username-input', 'username'), ('host', 'mac-name-input', 'name')]:
                     if selection.get(key):
-                        directory = Path(temporary) / input_name
-                        directory.mkdir()
-                        (directory / filename).write_text(selection[key])
-                        overrides += ['--override-input', input_name, 'path:' + str(directory)]
+                        destination = tree / 'blacktail' / directory
+                        destination.mkdir(parents=True, exist_ok=True)
+                        (destination / filename).write_text(selection[key])
             flake = 'path:' + str(tree)
             attrs = target(selection)
             if args.action == 'check':
@@ -127,24 +135,30 @@ def main():
                 }
                 system = 'aarch64-darwin' if family == 'blacktail' else 'x86_64-linux'
                 attrs += [f'checks.{system}.{name}' for name in checks[family]]
-            command = ['nix', 'build', '--no-link', '--no-write-lock-file'] + overrides + [flake + '#' + attr for attr in attrs]
-            print('+', shlex.join(command), flush=True)
+            command = ['nix', 'build', '--no-link', '--no-write-lock-file'] + [flake + '#' + attr for attr in attrs]
             if args.action == 'switch':
                 with activation.operation_lock():
                     built = []
                     for attr in attrs:
-                        result = subprocess.run(['nix', 'build', '--json', '--no-link', '--no-write-lock-file'] + overrides + [flake + '#' + attr], check=True, text=True, stdout=subprocess.PIPE)
+                        result = report.run(['nix', 'build', '--json', '--no-link', '--no-write-lock-file', flake + '#' + attr], label='Building configuration', capture_stdout=True)
                         output = json.loads(result.stdout)
                         if len(output) != 1 or 'out' not in output[0]['outputs']:
                             raise ValueError('build did not return one output path')
                         built.append(output[0]['outputs']['out'])
                     activation.switch(selection, built, args.first_activation)
             else:
-                subprocess.run(command, check=True)
+                report.run(command, label='Building configuration and checks' if args.action == 'check' else 'Building configuration')
         return 0
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
-        print(f'gallatin: {error}', file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError) and report:
+            print(f'gallatin: command failed (exit {error.returncode}); see {report.path}', file=sys.stderr)
+        else:
+            print(f'gallatin: {error}', file=sys.stderr)
         return 1
+    finally:
+        activation.command_runner = None
+        if report:
+            report.close()
 
 
 if __name__ == '__main__':

@@ -24,6 +24,9 @@ in
     programs.neovim = {
       enable = true;
       defaultEditor = true;
+      # Preserve the provider behavior of our existing Home Manager state version.
+      withRuby = true;
+      withPython3 = true;
       viAlias = true;
       vimAlias = true;
       # Load Home Manager's provider setup without generating a second init.lua.

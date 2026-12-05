@@ -7,7 +7,8 @@
         type = "app";
         program = "${pkgs.writeShellApplication {
           name = "gallatin-${action}";
-          runtimeInputs = [ pkgs.git pkgs.nix pkgs.python3 ];
+          # Use the host Nix client that launched this app (including Determinate).
+          runtimeInputs = [ pkgs.git pkgs.python3 ];
           text = ''exec ${pkgs.python3}/bin/python3 ${./.}/gallatin ${action} "$@"'';
         }}/bin/gallatin-${action}";
       };
