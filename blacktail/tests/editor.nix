@@ -42,6 +42,7 @@ assert cfg.home.sessionVariables.EDITOR == "nvim";
 assert cfg.home.sessionVariables.VISUAL == "nvim";
 assert cfg.programs.git.settings.core.editor == "nvim";
 assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs.neovim.vimAlias;
+assert cfg.programs.neovim.withRuby && cfg.programs.neovim.withPython3;
 assert !cfg.programs.vim.enable;
 assert cfg.home.activation ? lazyvimPlugins;
 assert builtins.elem "linkGeneration" rexActivation.after;

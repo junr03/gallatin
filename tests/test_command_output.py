@@ -1,0 +1,73 @@
+import contextlib
+import importlib.util
+import io
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/command_output.py'
+spec = importlib.util.spec_from_file_location('command_output', SCRIPT)
+output = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(output)
+
+
+class CommandOutputTest(unittest.TestCase):
+    def test_quiet_output_preserves_full_private_log_and_json(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
+            report = output.Reporter()
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
+                result = report.run([sys.executable, '-c',
+                                     'import sys; print("[1, 2]"); print("build detail", file=sys.stderr)'],
+                                    label='Building', capture_stdout=True)
+            report.close()
+            self.assertEqual(result.stdout, '[1, 2]\n')
+            self.assertEqual(stream.getvalue(), 'Building...\nBuilding: done.\n')
+            self.assertIn('build detail', report.path.read_text())
+            self.assertIn('[1, 2]', report.path.read_text())
+            self.assertEqual(stat.S_IMODE(report.path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(report.path.parent.stat().st_mode), 0o700)
+
+    def test_failure_shows_tail_and_preserves_exit_status(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
+            report = output.Reporter()
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
+                with self.assertRaises(subprocess.CalledProcessError) as error:
+                    report.run([sys.executable, '-c',
+                                'import sys; print("completion dependency missing", file=sys.stderr); sys.exit(7)'])
+            report.close()
+            self.assertEqual(error.exception.returncode, 7)
+            self.assertIn('completion dependency missing', stream.getvalue())
+            self.assertIn('failed (exit 7)', stream.getvalue())
+
+    def test_verbose_streams_child_output(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
+            report = output.Reporter(verbose=True)
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
+                report.run([sys.executable, '-c', 'print("plugin checkout detail")'])
+            report.close()
+            self.assertIn('plugin checkout detail', stream.getvalue())
+
+    def test_child_inherits_stdin_without_logging_it(self):
+        with tempfile.TemporaryDirectory() as root:
+            code = ('import sys; sys.path.insert(0, ' + repr(str(SCRIPT.parent)) + '); '
+                    'from command_output import Reporter; r = Reporter(); '
+                    'r.run([sys.executable, "-c", '
+                    '"import sys; assert sys.stdin.readline().strip() == chr(120) * 8"]); r.close()')
+            result = subprocess.run([sys.executable, '-c', code], input='xxxxxxxx\n',
+                                    capture_output=True, text=True,
+                                    env=os.environ | {'XDG_STATE_HOME': root}, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            log = next(Path(root).rglob('*.log')).read_text()
+            self.assertNotIn('xxxxxxxx', log + result.stdout + result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

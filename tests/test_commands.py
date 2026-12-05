@@ -12,7 +12,7 @@ class CommandsTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.env = os.environ | {'XDG_CONFIG_HOME': str(self.root / 'config')}
+        self.env = os.environ | {'XDG_CONFIG_HOME': str(self.root / 'config'), 'XDG_STATE_HOME': str(self.root / 'state')}
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -52,7 +52,7 @@ class CommandsTest(unittest.TestCase):
         self.assertIn('hyalite-example-system', call)
         self.assertNotIn('switch', call)
 
-    def test_blacktail_host_values_use_flake_input_overrides(self):
+    def test_blacktail_host_values_only_change_disposable_relative_inputs(self):
         source = self.root / 'source'
         (source / 'scripts').mkdir(parents=True)
         assemble = source / 'scripts/assemble'
@@ -61,14 +61,13 @@ class CommandsTest(unittest.TestCase):
         binary = self.root / 'bin'
         binary.mkdir()
         nix = binary / 'nix'
-        nix.write_text("#!/usr/bin/env python3\nimport os,pathlib,sys\npathlib.Path(os.environ['NIX_LOG']).write_text(' '.join(sys.argv[1:]))\n")
+        nix.write_text("#!/usr/bin/env python3\nimport json,os,pathlib,sys\ntree = pathlib.Path(sys.argv[-1].split('#')[0].removeprefix('path:'))\ndata = {name: (tree / 'blacktail' / directory / filename).read_text() for name,directory,filename in [('username', 'username-input', 'username'), ('host', 'mac-name-input', 'name')]}\npathlib.Path(os.environ['NIX_LOG']).write_text(json.dumps(data))\n")
         nix.chmod(0o755)
         self.env.update({'PATH': str(binary) + os.pathsep + self.env['PATH'], 'NIX_LOG': str(self.root / 'nix.log')})
         result = self.run_command('build', '--family', 'blacktail', '--profile', 'personal', '--username', 'sample', '--host', 'sample-mac', '--source', str(source))
         self.assertEqual(result.returncode, 0, result.stderr)
-        call = (self.root / 'nix.log').read_text()
-        self.assertIn('--override-input blacktailUsername', call)
-        self.assertIn('--override-input blacktailMacName', call)
+        self.assertEqual(json.loads((self.root / 'nix.log').read_text()), {'username': 'sample', 'host': 'sample-mac'})
+        self.assertFalse((source / 'blacktail').exists())
 
     def test_build_failure_prevents_switch(self):
         source = self.root / 'source'
@@ -86,6 +85,44 @@ class CommandsTest(unittest.TestCase):
         result = self.run_command('switch', '--family', 'hyalite', '--profile', 'ubuntu', '--source', str(source))
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
+
+    def test_switch_hides_routine_output_but_reports_activation_failure(self):
+        source = self.root / 'source'
+        (source / 'scripts').mkdir(parents=True)
+        assemble = source / 'scripts/assemble'
+        assemble.write_text('#!/usr/bin/env python3\nimport pathlib,sys\n'
+                            'pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).mkdir()\n')
+        assemble.chmod(0o755)
+        binary = self.root / 'bin'
+        binary.mkdir()
+        nix = binary / 'nix'
+        nix.write_text('#!/usr/bin/env python3\nimport json\n'
+                       'print(json.dumps([{"outputs": {"out": "/nix/store/fake-system"}}]))\n')
+        nix.chmod(0o755)
+        sudo = binary / 'sudo'
+        sudo.write_text('#!/usr/bin/env python3\nimport os,sys\n'
+                        'if "--set" not in sys.argv:\n'
+                        ' print("Homebrew bundle detail\\nNeovim plugin checkout detail")\n'
+                        ' if os.environ.get("FAIL_ACTIVATION"):\n'
+                        '  print("completion failed", file=sys.stderr); sys.exit(9)\n')
+        sudo.chmod(0o755)
+        self.env['PATH'] = str(binary) + os.pathsep + self.env['PATH']
+        args = ('switch', '--family', 'blacktail', '--profile', 'work',
+                '--first-activation', '--source', str(source))
+        result = self.run_command(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('Homebrew bundle detail', result.stdout)
+        self.assertNotIn('Neovim plugin checkout detail', result.stdout)
+        state = self.root / 'state/gallatin/rollback.json'
+        self.assertEqual(json.loads(state.read_text())['status'], 'complete')
+        self.assertIn('Homebrew bundle detail', next((state.parent / 'logs').glob('*.log')).read_text())
+
+        self.env['FAIL_ACTIVATION'] = '1'
+        result = self.run_command(*args)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('completion failed', result.stderr)
+        self.assertIn('Run nix run .#rollback', result.stdout)
+        self.assertEqual(json.loads(state.read_text())['status'], 'failed')
 
     def test_family_override_drops_other_family_host_settings(self):
         self.assertEqual(self.run_command('setup', '--family', 'blacktail', '--profile', 'personal',

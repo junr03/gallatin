@@ -24,6 +24,9 @@ in
     programs.neovim = {
       enable = true;
       defaultEditor = true;
+      # Make the compatibility defaults explicit without changing any family.
+      withRuby = lib.versionOlder config.home.stateVersion "26.05";
+      withPython3 = lib.versionOlder config.home.stateVersion "26.05";
       viAlias = true;
       vimAlias = true;
       # Load Home Manager's provider setup without generating a second init.lua.

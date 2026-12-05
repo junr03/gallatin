@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 
 
+command_runner = None
+
 def state_file():
     base = Path(os.environ.get('XDG_STATE_HOME', str(Path.home() / '.local/state')))
     return base / 'gallatin/rollback.json'
@@ -56,19 +58,28 @@ def save(record):
 
 
 def execute(command):
-    print('+', ' '.join(command), flush=True)
-    subprocess.run(command, check=True)
+    if command_runner is not None:
+        if '--set' in command:
+            label = 'Selecting system generation'
+        elif command[0] == 'systemctl':
+            label = 'Updating user services'
+        else:
+            label = 'Activating configuration (sudo may prompt)'
+        command_runner(command, label=label)
+    else:
+        print('+', ' '.join(command), flush=True)
+        subprocess.run(command, check=True)
 
 
 def activate(family, layer, path):
     if family == 'hyalite' and layer == 'user':
         execute([path + '/activate'])
     elif family == 'hyalite':
-        execute(['sudo', path + '/bin/register-profile'])
-        execute(['sudo', path + '/bin/activate'])
+        execute(['sudo', '-H', path + '/bin/register-profile'])
+        execute(['sudo', '-H', path + '/bin/activate'])
     else:
-        execute(['sudo', 'nix-env', '--profile', '/nix/var/nix/profiles/system', '--set', path])
-        execute(['sudo', path + ('/activate' if family == 'blacktail' else '/bin/switch-to-configuration'), *([] if family == 'blacktail' else ['switch'])])
+        execute(['sudo', '-H', 'nix-env', '--profile', '/nix/var/nix/profiles/system', '--set', path])
+        execute(['sudo', '-H', path + ('/activate' if family == 'blacktail' else '/bin/switch-to-configuration'), *([] if family == 'blacktail' else ['switch'])])
 
 
 def handoff(family):
