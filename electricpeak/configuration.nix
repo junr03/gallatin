@@ -34,7 +34,6 @@ in
     ./modules/onepassword-secrets/default.nix
     ./modules/packages.nix
     ./modules/postgres-mcp/default.nix
-    ./modules/kindle-gmail/default.nix
     ./modules/substack-digest/default.nix
     ./modules/opendashboards/default.nix
     ./modules/photo-workflow/default.nix
