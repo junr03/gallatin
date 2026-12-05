@@ -22,5 +22,5 @@ host. Do not use the synthetic example for a real host.
 
 `Casks/` and `lib/` form the local Homebrew tap. Updates to their app pins must
 be verified against the vendor release. Credentials remain in their existing
-secret stores; runner credentials are supplied at runtime. First activation,
-service handoff, and host recovery remain separate rollout gates.
+secret stores; runner credentials are supplied at runtime. See
+[activation and recovery](../docs/operations.md) for host operations.

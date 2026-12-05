@@ -61,5 +61,5 @@ Hyalite reloads the user service manager and refreshes the keepalive timer. Rex
 is always reported as a pending handoff; from another session, run
 `nix run .#handoff` to start the socket, restart Rex, verify both, and record completion. Electricpeak
 switching can be invoked from a Rex PTY; activation may interrupt that session if
-its service is restarted. First host activations, service handoff verification,
-and application-data recovery remain rollout tasks.
+its service is restarted. See [operations.md](operations.md) for activation
+checks and application-data recovery.
