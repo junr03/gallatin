@@ -1,5 +1,21 @@
 # This compose file is used to deploy media-related containers on the Electricpeak server.
 services:
+  pyopds:
+    image: ghcr.io/c4software/pyopds-server:5.11.1
+    container_name: pyopds
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - KOREADER_SYNC_DB_PATH=/config/koreader_sync.db
+      - LIBRARY_SCAN_INTERVAL=300
+    volumes:
+      - ${DOCKERSTORAGEDIR}/torrents/books:/books:ro
+      - ${DOCKERCONFDIR}/pyopds:/config
+    ports:
+      - 127.0.0.1:8090:8080
+    networks:
+      - electricpeak
+
   audiobookshelf:
     image: ghcr.io/advplyr/audiobookshelf:latest
     container_name: audiobookshelf
