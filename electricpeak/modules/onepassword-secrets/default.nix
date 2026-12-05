@@ -27,8 +27,6 @@ let
     "docker-homeassistant"
     "docker-jellystat"
     "docker-jellystat-db"
-    "docker-lazylibrarian"
-    "docker-lazylibrarian-init"
     "docker-mousehole"
     "firewall"
     "github-actions-authorized-keys"
@@ -333,85 +331,6 @@ in
         reference = electricpeakSettings.secretReferences."internxt-password";
         services = [ "photo-internxt-config" ];
       };
-      lazylibrarianQbittorrentUser = {
-        reference = electricpeakSettings.secretReferences."lazylibrarian-qbittorrent-user";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [
-          "docker-lazylibrarian"
-          "docker-lazylibrarian-init"
-        ];
-      };
-      lazylibrarianQbittorrentPass = {
-        reference = electricpeakSettings.secretReferences."lazylibrarian-qbittorrent-pass";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [
-          "docker-lazylibrarian"
-          "docker-lazylibrarian-init"
-        ];
-      };
-      lazylibrarianTorznabUrl = {
-        reference = electricpeakSettings.secretReferences."lazylibrarian-torznab-url";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [
-          "docker-lazylibrarian"
-          "docker-lazylibrarian-init"
-        ];
-      };
-      lazylibrarianTorznabApiKey = {
-        reference = electricpeakSettings.secretReferences."lazylibrarian-torznab-api-key";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [
-          "docker-lazylibrarian"
-          "docker-lazylibrarian-init"
-        ];
-      };
-      lazylibrarianGoodreadsRssUrl = {
-        reference = electricpeakSettings.secretReferences."lazylibrarian-goodreads-rss-url";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [
-          "docker-lazylibrarian"
-          "docker-lazylibrarian-init"
-        ];
-      };
-      kindleFromEmail = {
-        reference = electricpeakSettings.secretReferences."kindle-from-email";
-        owner = electricpeakSettings.username;
-        group = "users";
-        mode = "0400";
-        services = [ "docker-lazylibrarian" ];
-      };
-      kindleMailboxEmail = {
-        reference = electricpeakSettings.secretReferences."kindle-mailbox-email";
-        owner = electricpeakSettings.username;
-        group = "users";
-        mode = "0400";
-        services = [ "docker-lazylibrarian" ];
-      };
-      kindleGamOAuth2ServiceJson = {
-        reference = electricpeakSettings.secretReferences."kindle-gam-oauth2service.json";
-        kind = "file";
-        owner = electricpeakSettings.username;
-        group = "users";
-        mode = "0400";
-        services = [ "docker-lazylibrarian" ];
-      };
-      kindleToEmail = {
-        reference = electricpeakSettings.secretReferences."kindle-to-email";
-        owner = electricpeakSettings.username;
-        group = "users";
-        mode = "0400";
-        services = [ "docker-lazylibrarian" ];
-      };
       zeroTierNetworkCidr = {
         reference = electricpeakSettings.secretReferences."zerotier-network-cidr";
         owner = "root";
@@ -535,24 +454,6 @@ in
           RestartMode = "direct";
           RestartSec = "30s";
           ExecStart = "${ghcrLogin}/bin/foodlog-sync-ghcr-login";
-        };
-      };
-      "docker-lazylibrarian-init" = {
-        unitConfig = {
-          # Bound retries so a permanent secret or configuration error becomes
-          # a visible failed unit instead of an endless restart loop.
-          StartLimitIntervalSec = "15min";
-          StartLimitBurst = 30;
-          RequiresMountsFor = [ "/var/lib/electricpeak/appdata/lazylibrarian" ];
-        };
-        serviceConfig = {
-          # This oneshot consumes files materialized by opnix-secrets and can
-          # race the first secret refresh after a deployment. Retry transient
-          # failures while preserving the failed state between attempts so
-          # dependent services cannot run against incomplete configuration.
-          Restart = lib.mkForce "on-failure";
-          RestartMode = lib.mkForce "normal";
-          RestartSec = lib.mkForce "30s";
         };
       };
       opnix-secrets = {

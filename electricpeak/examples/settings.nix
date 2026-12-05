@@ -24,15 +24,6 @@
     "jellystat-jwt-secret" = "op://example/example/jellystat-jwt-secret";
     "jellystat-postgres-password" = "op://example/example/jellystat-postgres-password";
     "personalAuthorizedKeys" = "op://example/example/personal-authorized-keys.txt";
-    "kindle-from-email" = "op://example/example/kindle-from-email";
-    "kindle-gam-oauth2service.json" = "op://example/example/kindle-gam-oauth2service.json";
-    "kindle-mailbox-email" = "op://example/example/kindle-mailbox-email";
-    "kindle-to-email" = "op://example/example/kindle-to-email";
-    "lazylibrarian-goodreads-rss-url" = "op://example/example/lazylibrarian-goodreads-rss-url";
-    "lazylibrarian-qbittorrent-pass" = "op://example/example/lazylibrarian-qbittorrent-pass";
-    "lazylibrarian-qbittorrent-user" = "op://example/example/lazylibrarian-qbittorrent-user";
-    "lazylibrarian-torznab-api-key" = "op://example/example/lazylibrarian-torznab-api-key";
-    "lazylibrarian-torznab-url" = "op://example/example/lazylibrarian-torznab-url";
     "opendashboards-private-destinations.json" = "op://example/example/opendashboards-private-destinations.json";
     "substack-digest-cookies.json" = "op://example/example/substack-digest-cookies.json";
     "substack-digest-remarkable-token" = "op://example/example/substack-digest-remarkable-token";

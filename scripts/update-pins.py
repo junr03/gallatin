@@ -62,7 +62,6 @@ def main():
         'hyalite/packages/default.nix (Codex release and checksum)',
         'electricpeak/packages/plaid-cli.nix (Plaid CLI revision and hash)',
         'electricpeak/users/person/files.nix (pinned source revision and hash)',
-        'electricpeak/modules/kindle-gmail/default.nix (package version and hash)',
         'electricpeak/modules/postgres-mcp/default.nix (image digest)',
         'electricpeak/containers/source/ (tags and image digests; regenerate compose output)',
         'flake.nix System Manager and OpNix compatibility revisions (review before advancing)',
