@@ -86,6 +86,29 @@ class CommandsTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
 
+    def test_electricpeak_switch_reaches_build_from_rex_session(self):
+        source = self.root / 'source'
+        (source / 'scripts').mkdir(parents=True)
+        assemble = source / 'scripts/assemble'
+        assemble.write_text('#!/usr/bin/env python3\nimport pathlib,sys\n'
+                            'pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).mkdir()\n')
+        assemble.chmod(0o755)
+        binary = self.root / 'bin'
+        binary.mkdir()
+        nix = binary / 'nix'
+        nix.write_text('#!/usr/bin/env python3\nimport os,pathlib,sys\n'
+                       'pathlib.Path(os.environ["NIX_LOG"]).write_text(" ".join(sys.argv[1:]))\n'
+                       'sys.exit(1)\n')
+        nix.chmod(0o755)
+        self.env.update({'PATH': str(binary) + os.pathsep + self.env['PATH'],
+                         'NIX_LOG': str(self.root / 'nix.log'),
+                         'REX_BIN_DIR': '/example/rex', 'INVOCATION_ID': 'example'})
+        result = self.run_command('switch', '--family', 'electricpeak', '--profile', 'server', '--source', str(source))
+        self.assertNotEqual(result.returncode, 0)  # The fake build fails intentionally.
+        self.assertIn('nixosConfigurations.electricpeak.config.system.build.toplevel',
+                      (self.root / 'nix.log').read_text())
+        self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
+
     def test_switch_hides_routine_output_but_reports_activation_failure(self):
         source = self.root / 'source'
         (source / 'scripts').mkdir(parents=True)

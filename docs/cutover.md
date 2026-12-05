@@ -43,11 +43,28 @@ Activate each target deliberately with the root switch command. Blacktail and Hy
 
 For Electricpeak, inspect container health, service logs, storage mounts, secret refresh, remote management and the workflows that depend on it. Verify a separate management connection before restarting network or SSH services. Restart ordinary affected services. If restarting a terminal or agent would end the active session, leave its handoff pending, open a separate session, complete the restart there and verify the replacement service. Do not report cutover complete until this handoff and essential-function checks pass.
 
-## Automatic Electricpeak deployment
+## Manual Electricpeak deployment
 
-The private repository polls public `main` every 15 minutes and also supports manual dispatch. The private `production` environment holds network and SSH credentials; public checks do not receive them. Deployment is disabled until the private repository variable `ELECTRICPEAK_CUTOVER_COMPLETE` is explicitly set to `true` after the manual activation and runtime checks above. Set `ELECTRICPEAK_BASELINE_SHA` to the exact public revision successfully activated during that first cutover. Configure production environment access and the private network and SSH secrets before enabling the gate.
+Retire production deployment workflows in both the private Gallatin and old
+Electricpeak repositories before switching, and wait for any active deployment
+to finish. The public Gallatin workflow runs checks only. On Electricpeak, from
+a Gallatin checkout at the intended committed revision, run:
 
-The poll selects the current merged public commit and its exact private pin. It compares all changes since the last successfully verified deployment, or the initial baseline if none exists. Documentation-only changes do not deploy; family configuration, shared dependencies, root lock/flake, private pin and assembly changes do. A failed build, switch, verification or record step does not advance the successful baseline, so a later poll retries. If the baseline is not an ancestor of current main, deployment stops for operator review. Successful deployment metadata in the private repository records the public SHA. Polling adds up to 15 minutes of normal delay; dispatch the private workflow to check sooner.
+```sh
+git rev-parse HEAD
+cat private-revision
+nix run .#setup -- --family electricpeak --profile server --production
+nix run .#check
+nix run .#build
+nix run .#switch
+```
+
+The account needs sudo and read access to the pinned private repository; add
+`--private-source /path/to/gallatin-sensitive` to setup if using a local source.
+Commands use committed HEAD and its private pin. Record both revisions and the
+previous system generation, then verify access, storage, secrets and services.
+A Rex PTY can invoke the switch, but may be interrupted if its service restarts.
+Future updates follow the same manual procedure.
 
 A paired change is validated before merging, then merged private first. Update the public pin to the resulting private commit, rerun final-pair validation, and only then merge public. Integration records both full SHAs. Production build failures and missing coverage must be recorded and repaired during rollout; they do not replace required public checks. Never activate during validation.
 
