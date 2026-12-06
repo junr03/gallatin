@@ -49,11 +49,25 @@
   virtualisation.oci-containers.containers."crosspoint-sync" = {
     image = "ghcr.io/crosspoint-reader/crosspoint-sync:0.4.0";
     environment = {
+      "LIBRARY_OPDS_URL" = "http://pyopds:8080/opds";
       "TRUST_PROXY" = "true";
     };
     volumes = [
       "electricpeak_crosspoint-sync-data:/data:rw"
     ];
+    cmd = [ "sh" "-ec" "umask 077
+  key_file=/data/.token-enc-key
+  if [ ! -e \"$key_file\" ]; then
+    temporary_key=$(mktemp /data/.token-enc-key.XXXXXX)
+    trap 'rm -f \"$temporary_key\"' EXIT
+    node -p 'require(\"node:crypto\").randomBytes(32).toString(\"hex\")' > \"$temporary_key\"
+    ln \"$temporary_key\" \"$key_file\" || test -s \"$key_file\"
+    rm -f \"$temporary_key\"
+  fi
+  TOKEN_ENC_KEY=$(cat \"$key_file\")
+  export TOKEN_ENC_KEY
+  exec node dist/index.js
+  " ];
     log-driver = "journald";
     extraOptions = [
       "--network-alias=crosspoint-sync"
