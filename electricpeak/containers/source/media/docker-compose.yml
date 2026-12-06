@@ -16,6 +16,17 @@ services:
     networks:
       - electricpeak
 
+  crosspoint-sync:
+    image: ghcr.io/crosspoint-reader/crosspoint-sync:0.4.0
+    container_name: crosspoint-sync
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "true"
+    volumes:
+      - crosspoint-sync-data:/data
+    networks:
+      - electricpeak
+
   audiobookshelf:
     image: ghcr.io/advplyr/audiobookshelf:latest
     container_name: audiobookshelf
@@ -167,6 +178,9 @@ services:
       - /run/onepassword-secrets/homarrSecretEncryptionKey:/appdata/secret-encryption-key:ro
     networks:
       - electricpeak
+
+volumes:
+  crosspoint-sync-data:
 
 networks:
   electricpeak:
