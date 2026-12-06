@@ -22,7 +22,7 @@ services:
     restart: unless-stopped
     environment:
       LIBRARY_OPDS_URL: http://pyopds:8080/opds
-      OPDS_ALLOW_PRIVATE: "false"
+      OPDS_ALLOW_PRIVATE: "true"
       TRUST_PROXY: "true"
     command:
       - sh
