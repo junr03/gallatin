@@ -39,7 +39,6 @@ in
     nix-direnv.enable = true;
   };
   programs.mise.enable = true;
-  programs.fzf.enable = true;
   programs.gh = {
     enable = true;
     gitCredentialHelper.enable = true;

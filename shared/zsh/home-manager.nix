@@ -7,6 +7,12 @@
 {
   options.gallatin.zsh.enable = lib.mkEnableOption "shared zsh configuration";
   config = lib.mkIf config.gallatin.zsh.enable {
+    programs.atuin = {
+      enable = true;
+      enableBashIntegration = false;
+      enableZshIntegration = true;
+    };
+
     programs.zsh = {
       enable = true;
       plugins = [
