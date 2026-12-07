@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import os
+import tempfile
 
 
 def update_runner(source, release):
@@ -33,6 +35,40 @@ def update_runner(source, release):
     print(f'Runner: {version} (GitHub release asset SHA-256 digests)')
 
 
+
+def update_codex(source, release):
+    tag = release.get('tag_name', '')
+    if not re.fullmatch(r'rust-v[0-9]+\.[0-9]+\.[0-9]+', tag) or release.get('draft') or release.get('prerelease'):
+        raise ValueError('GitHub returned an invalid Codex release')
+    names = {
+        'aarch64-darwin': 'codex-package-aarch64-apple-darwin.tar.gz',
+        'x86_64-linux': 'codex-package-x86_64-unknown-linux-musl.tar.gz',
+    }
+    assets = {asset['name']: asset for asset in release.get('assets', [])}
+    manifest = {'version': tag[len('rust-v'):], 'assets': {}}
+    for platform, name in names.items():
+        asset = assets.get(name, {})
+        digest = asset.get('digest', '')
+        expected_url = f'https://github.com/openai/codex/releases/download/{tag}/{name}'
+        if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest) or asset.get('browser_download_url') != expected_url:
+            raise ValueError(f'Codex release is missing a verified {platform} asset')
+        manifest['assets'][platform] = {'name': name, 'sha256': digest[7:]}
+    path = source / 'shared/packages/codex-release.json'
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, prefix='.codex-release.', delete=False) as output:
+            temporary = Path(output.name)
+            json.dump(manifest, output, indent=2)
+            output.write('\n')
+            output.flush()
+            os.fsync(output.fileno())
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    print(f"Codex: {manifest['version']} (GitHub release asset SHA-256 digests)")
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
@@ -54,12 +90,15 @@ def main():
     with urllib.request.urlopen(request, timeout=30) as response:
         release = json.load(response)
     update_runner(args.source, release)
+    request = urllib.request.Request('https://api.github.com/repos/openai/codex/releases/latest', headers={'User-Agent': 'gallatin-update', 'Accept': 'application/vnd.github+json'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        release = json.load(response)
+    update_codex(args.source, release)
     print('Manual update and verification required:')
     for item in [
         'shared/neovim/lazy-lock.json (plugin revisions; update with LazyVim and validate)',
         'blacktail/Casks/nuphy-io.rb (vendor release and installer checksum)',
         'blacktail/Casks/muse.rb (vendor download strategy; verify the moving release)',
-        'hyalite/packages/default.nix (Codex release and checksum)',
         'electricpeak/packages/plaid-cli.nix (Plaid CLI revision and hash)',
         'electricpeak/users/person/files.nix (pinned source revision and hash)',
         'electricpeak/modules/postgres-mcp/default.nix (image digest)',

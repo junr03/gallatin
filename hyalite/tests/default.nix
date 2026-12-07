@@ -19,7 +19,7 @@ let
 in
 assert !(builtins.hasAttr ".codex/config.toml" files);
 assert builtins.hasAttr ".codex/AGENTS.md" files;
-assert builtins.hasAttr "hyaliteCodexConfig" home.config.home.activation;
+assert builtins.hasAttr "mergeCodexConfig" home.config.home.activation;
 assert builtins.hasAttr "nvim" home.config.xdg.configFile;
 assert home.config.targets.genericLinux.enable;
 assert home.config.systemd.user.startServices == false;
@@ -36,7 +36,7 @@ pkgs.runCommand "hyalite-adapter-checks"
   {
     nativeBuildInputs = [ pythonWithTomlkit ];
     inherit codexConfig overrideConfig;
-    codexConfigMerge = ../modules/codex-config-merge.py;
+    codexConfigMerge = "${gallatin}/shared/codex/merge-config.py";
   }
   ''
     python3 - <<'PY'

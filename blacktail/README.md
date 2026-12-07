@@ -1,26 +1,26 @@
-# Blacktail family
+# Blacktail
 
-This tree imports the public Blacktail configuration from commit
-`9aa9781` of `junr03/blacktail`. Profile selections and Home Manager and
-nix-darwin state versions remain intact. Family composition uses the shared
-Gallatin modules in this checkout.
+Blacktail manages macOS clients with nix-darwin and Home Manager. This tree
+imports the public Blacktail configuration from commit `9aa9781` of
+`junr03/blacktail`; profile selections and state versions remain family-owned.
 
-The root flake imports `blacktail/default.nix` with its inputs. It exports
-`darwinConfigurations.blacktail-example-{personal,work,runner}` using
-synthetic identities, and, when `sensitive/blacktail/default.nix` is present,
-`darwinConfigurations.blacktail-{personal,work,runner}`. The runner profile
-inherits the personal selection and requires `hostProfile.runner` service
-settings from private configuration. Production settings and public keys are
-assembled from the pinned private repository; they are not in this tree.
+The family entrypoint takes root flake inputs and returns named outputs. It always
+exports `darwinConfigurations.blacktail-example-{personal,work,runner}` with
+synthetic settings. When its private contract is present, it also exports
+`darwinConfigurations.blacktail-{personal,work,runner}`. The runner inherits the
+personal selection and requires private runner settings. See
+[assembly](../docs/assembly.md) for required private files and exact-pair checks.
+Do not activate an example on a real host.
 
-The root flake may supply `blacktailUsername` and `blacktailMacName` path inputs
-containing files named `username` and `name` respectively. Empty files disable
-the corresponding override. Username applies to each selected profile and the
-Mac name is applied only when set. Local machine selection belongs outside Git;
-use the root operator commands once configured. Building does not activate a
-host. Do not use the synthetic example for a real host.
+Add profile package selections in `modules/packages.nix`, Homebrew selections in
+`modules/brews.nix` and `modules/casks.nix`, and reusable policy in shared
+modules where appropriate. `Casks/` and `lib/` form the local Homebrew tap; verify
+app pin changes against the vendor release. Unfree package names are declared
+explicitly. Personal identities, keys, and runner credentials stay private or
+in runtime secret stores.
 
-`Casks/` and `lib/` form the local Homebrew tap. Updates to their app pins must
-be verified against the vendor release. Credentials remain in their existing
-secret stores; runner credentials are supplied at runtime. See
-[activation and recovery](../docs/operations.md) for host operations.
+The root flake accepts `blacktailUsername` and `blacktailMacName` path inputs;
+empty files disable each override. Prefer the root [operator commands](../docs/commands.md)
+for local selection and [operations](../docs/operations.md) for activation and
+recovery. See the [module guide](modules/README.md) and
+[conventions](../docs/conventions.md) for implementation details.

@@ -52,6 +52,27 @@ class CommandsTest(unittest.TestCase):
         self.assertIn('hyalite-example-system', call)
         self.assertNotIn('switch', call)
 
+    def test_check_discovers_and_builds_all_registered_family_checks(self):
+        source = self.root / 'source'
+        (source / 'scripts').mkdir(parents=True)
+        assemble = source / 'scripts/assemble'
+        assemble.write_text('#!/usr/bin/env python3\nimport pathlib,sys\npathlib.Path(sys.argv[sys.argv.index("--output") + 1]).mkdir()\n')
+        assemble.chmod(0o755)
+        binary = self.root / 'bin'
+        binary.mkdir()
+        nix = binary / 'nix'
+        nix.write_text('#!/usr/bin/env python3\nimport json,os,pathlib,sys\n'
+                       'with pathlib.Path(os.environ["NIX_LOG"]).open("a") as log: log.write(json.dumps(sys.argv[1:]) + "\\n")\n'
+                       'if sys.argv[1] == "eval": print(json.dumps(["hyalite-new-check", "shared-example"]))\n')
+        nix.chmod(0o755)
+        self.env.update({'PATH': str(binary) + os.pathsep + self.env['PATH'], 'NIX_LOG': str(self.root / 'nix.log')})
+        result = self.run_command('check', '--family', 'hyalite', '--profile', 'ubuntu', '--example', '--source', str(source))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = [json.loads(line) for line in (self.root / 'nix.log').read_text().splitlines()]
+        self.assertIn('#familyChecks.x86_64-linux.hyalite', calls[0][-1])
+        self.assertTrue(any('#checks.x86_64-linux.hyalite-new-check' in arg for arg in calls[1]))
+        self.assertTrue(any('#checks.x86_64-linux.shared-example' in arg for arg in calls[1]))
+
     def test_blacktail_host_values_only_change_disposable_relative_inputs(self):
         source = self.root / 'source'
         (source / 'scripts').mkdir(parents=True)

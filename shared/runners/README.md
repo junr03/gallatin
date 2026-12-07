@@ -43,3 +43,9 @@ gh api repos/OWNER/REPOSITORY/actions/runners \
 
 Repository-specific workflows, including health workflows, stay in the
 private repository that owns the runners.
+
+The Darwin and NixOS adapters share the registration options and command-line
+arguments in `common.nix`; account creation, service lifecycle, and upgrades
+remain platform-specific. `tests.nix` evaluates the generated Darwin bootstrap
+and executes registration with stubbed system and network commands, including
+checking token cleanup.

@@ -93,6 +93,89 @@ class AssemblyTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads((output / '.gallatin-assembly.json').read_text())['privateRevision'], private_rev)
 
+    def test_private_family_contracts_complete_partial_and_absent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            public, private = root / 'public', root / 'private'
+            manifest = {'blacktail': {'privateFiles': ['default.nix']},
+                        'hyalite': {'privateFiles': ['home.nix', 'system/default.nix']}}
+            repository(public, 'family-contracts.json', json.dumps(manifest))
+            repository(private, 'README', 'private')
+            (private / 'blacktail').mkdir()
+            (private / 'blacktail/default.nix').write_text('private contents')
+            git(private, 'add', '.')
+            git(private, 'commit', '-qm', 'complete')
+            complete = git(private, 'rev-parse', 'HEAD')
+            def assemble(revision, output):
+                return subprocess.run([str(SCRIPT), '--public-source', str(public), '--private-source', str(private),
+                                       '--private-revision', revision, '--output', str(output)], capture_output=True, text=True)
+            result = assemble(complete, root / 'complete')
+            self.assertEqual(result.returncode, 0, result.stderr)  # Hyalite is absent and optional.
+            (private / 'hyalite').mkdir()
+            (private / 'hyalite/home.nix').write_text('do not reveal this')
+            git(private, 'add', '.')
+            git(private, 'commit', '-qm', 'partial')
+            result = assemble(git(private, 'rev-parse', 'HEAD'), root / 'partial')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('hyalite', result.stderr)
+            self.assertIn('system/default.nix', result.stderr)
+            self.assertNotIn('do not reveal this', result.stderr)
+            self.assertFalse((root / 'partial').exists())
+
+    def test_manifest_is_from_selected_commit_and_public_only_bypasses_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            public, private = root / 'public', root / 'private'
+            older = repository(public, 'family-contracts.json', json.dumps({'blacktail': {'privateFiles': ['default.nix']}}))
+            (public / 'family-contracts.json').write_text(json.dumps({'blacktail': {'privateFiles': ['other.nix']}}))
+            git(public, 'add', '.')
+            git(public, 'commit', '-qm', 'new contract')
+            revision = repository(private, 'README', 'private')
+            (private / 'blacktail').mkdir()
+            (private / 'blacktail/default.nix').write_text('complete for older')
+            git(private, 'add', '.')
+            git(private, 'commit', '-qm', 'private contract')
+            revision = git(private, 'rev-parse', 'HEAD')
+            args = [str(SCRIPT), '--public-source', str(public), '--private-source', str(private), '--private-revision', revision]
+            result = subprocess.run(args + ['--public-revision', older, '--output', str(root / 'old')], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            result = subprocess.run(args + ['--output', str(root / 'new')], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('other.nix', result.stderr)
+            result = subprocess.run([str(SCRIPT), '--public-source', str(public), '--public-only', '--output', str(root / 'public-only')], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_unsafe_manifest_and_escaping_symlink_fail_without_output(self):
+        for required in ('../outside', '/etc/passwd', 'a/../../outside', 'link'):
+            with self.subTest(required=required), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                public, private, output = root / 'public', root / 'private', root / 'output'
+                repository(public, 'family-contracts.json', json.dumps({'blacktail': {'privateFiles': [required]}}))
+                repository(private, 'outside', 'secret contents')
+                (private / 'blacktail').mkdir()
+                (private / 'blacktail/link').symlink_to('../outside')
+                git(private, 'add', '.')
+                git(private, 'commit', '-qm', 'symlink')
+                revision = git(private, 'rev-parse', 'HEAD')
+                result = subprocess.run([str(SCRIPT), '--public-source', str(public), '--private-source', str(private),
+                                         '--private-revision', revision, '--output', str(output)], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn('secret contents', result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_malformed_manifest_fails_without_output(self):
+        for contents in ('not json', '[]', '{"blacktail": {"privateFiles": "default.nix"}}'):
+            with self.subTest(contents=contents), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                public, private, output = root / 'public', root / 'private', root / 'output'
+                repository(public, 'family-contracts.json', contents)
+                revision = repository(private, 'README', 'private')
+                result = subprocess.run([str(SCRIPT), '--public-source', str(public), '--private-source', str(private),
+                                         '--private-revision', revision, '--output', str(output)], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('family-contracts.json', result.stderr)
+                self.assertFalse(output.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

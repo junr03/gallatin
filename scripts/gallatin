@@ -10,7 +10,8 @@ import tempfile
 import activation
 from command_output import Reporter
 
-PROFILES = {'blacktail': ('personal', 'work', 'runner'), 'electricpeak': ('server',), 'hyalite': ('ubuntu',)}
+CONTRACTS = json.loads(Path(os.environ.get('GALLATIN_FAMILY_CONTRACTS', Path(__file__).resolve().parents[1] / 'family-contracts.json')).read_text())
+PROFILES = {name: tuple(contract['profiles']) for name, contract in CONTRACTS.items()}
 
 
 def settings_path():
@@ -126,13 +127,14 @@ def main():
             flake = 'path:' + str(tree)
             attrs = target(selection)
             if args.action == 'check':
-                checks = {
-                    'blacktail': ['profiles', 'profile-packages', 'npm', 'runner-module', 'skills', 'codex', 'editor'],
-                    'electricpeak': ['postgres-mcp'],
-                    'hyalite': ['hyalite-binaries', 'hyalite-adapters'],
-                }
-                system = 'aarch64-darwin' if family == 'blacktail' else 'x86_64-linux'
-                attrs += [f'checks.{system}.{name}' for name in checks[family]]
+                system = CONTRACTS[family]['system']
+                result = report.run(['nix', 'eval', '--no-write-lock-file', '--json',
+                                     flake + f'#familyChecks.{system}.{family}'],
+                                    label='Discovering family checks', capture_stdout=True)
+                names = json.loads(result.stdout)
+                if not isinstance(names, list) or not names or not all(isinstance(name, str) for name in names):
+                    raise ValueError(f'no family checks registered for {family} on {system}')
+                attrs += [f'checks.{system}.{name}' for name in names]
             command = ['nix', 'build', '--no-link', '--no-write-lock-file'] + [flake + '#' + attr for attr in attrs]
             if args.action == 'switch':
                 with activation.operation_lock():

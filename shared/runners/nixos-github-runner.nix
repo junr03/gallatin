@@ -12,89 +12,16 @@ let
   runnerPackage = pkgs.callPackage ./github-actions-runner.nix { };
   getRegistrationToken = import ./github-registration-token.nix { inherit lib pkgs; };
   enabledRunners = filterAttrs (_: runner: runner.enable) cfg;
+  common = import ./common.nix { inherit lib runnerPackage; };
   runnerOptions = { name, ... }: {
-    options = {
-      enable = mkEnableOption "the Gallatin GitHub Actions runner ${name}";
-
-      repository = mkOption {
-        type = types.str;
-        description = "The GitHub repository URL that owns this runner.";
-      };
-
-      runnerName = mkOption {
-        type = types.str;
-        default = name;
-        description = "The name shown for this runner in GitHub.";
-      };
-
-      labels = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        description = "Additional labels assigned during registration.";
-      };
-
-      accessTokenFile = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        description = ''
-          A root-readable GitHub access token file used to request short-lived
-          registration tokens. Fine-grained tokens need repository Administration
-          write permission; classic tokens need the repo scope for private repositories.
-        '';
-      };
-
-      user = mkOption {
-        type = types.str;
-        default = "gallatin-${name}";
-      };
-
-      group = mkOption {
-        type = types.str;
-        default = "gallatin-${name}";
-      };
-
-      workDirectory = mkOption {
-        type = types.path;
-        default = "/var/lib/gallatin-github-runner/${name}";
-      };
-
-      package = mkOption {
-        type = types.package;
-        default = runnerPackage;
-        description = "The pinned GitHub Actions runner package.";
-      };
-
-      protectHome = mkOption {
-        type = types.bool;
-        default = true;
-        description = "Hide /home, /root, and /run/user from the runner service.";
-      };
+    options = common.options name // {
+      user = mkOption { type = types.str; default = "gallatin-${name}"; };
+      group = mkOption { type = types.str; default = "gallatin-${name}"; };
+      workDirectory = mkOption { type = types.path; default = "/var/lib/gallatin-github-runner/${name}"; };
+      protectHome = mkOption { type = types.bool; default = true; description = "Hide /home, /root, and /run/user from the runner service."; };
     };
   };
-
-  runnerConfig =
-    runner:
-    escapeShellArgs (
-      [
-        "./config.sh"
-        "--unattended"
-        "--url"
-        runner.repository
-        "--name"
-        runner.runnerName
-      ]
-      ++ optionals (runner.labels != [ ]) [
-        "--labels"
-        (concatStringsSep "," runner.labels)
-      ]
-      ++ [
-        "--work"
-        "_work"
-      ]
-    );
-
-  serviceName = name: "gallatin-github-runner-${name}";
-  bootstrapName = name: "${serviceName name}-bootstrap";
+  inherit (common) runnerConfig serviceName bootstrapName;
 
   runnerPath =
     lib.makeBinPath [

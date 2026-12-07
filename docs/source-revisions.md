@@ -18,3 +18,9 @@ The root lockfile records shared Nixpkgs, Home Manager and platform inputs. Syst
 OpNix retains its source repository's compatibility pin and client-lifetime patch. Advancing it requires passing the protected-alias preflight and retrieval tests in a Nix sandbox. Persistent-state versions remain family-owned. Ubuntu owns its base OS.
 
 The runner archive hashes come from the GitHub Actions runner release. The LazyVim lockfile follows each plugin's selected branch. Gallatin's skills repository remains pinned to a Git revision.
+
+Codex uses one official stable release across the supported macOS and Linux
+platforms. `shared/packages/codex-release.json` records version and asset
+digests; `shared/packages/codex.nix` packages it. The update command fetches
+official release metadata and validates both platform assets before replacing
+the manifest. The current pinned release is 0.174.0.

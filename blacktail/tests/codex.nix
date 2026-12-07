@@ -22,11 +22,6 @@ assert files ? ".codex/agents" && files.".codex/agents".recursive;
 assert files ? ".codex/keybindings.json";
 assert files ? ".codex/rules/gallatin.rules";
 assert home.config.home.activation ? mergeCodexConfig;
-pkgs.runCommand "codex-configuration-check"
-  {
-    nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.tomlkit ])) ];
-  }
-  ''
-    python ${../.}/tests/test_merge_codex_config.py
-    touch "$out"
-  ''
+pkgs.runCommand "blacktail-codex-module-check" { } ''
+  touch "$out"
+''

@@ -18,6 +18,10 @@ let
   '';
 in
 {
+  imports = [ ../../shared/git/home-manager.nix ../../shared/ssh/home-manager.nix ../../shared/tmux/home-manager.nix ];
+  gallatin.git.enable = true;
+  gallatin.ssh.enable = true;
+  gallatin.tmux.enable = true;
   programs.bash = {
     enable = true;
     shellAliases = aliases;
@@ -40,13 +44,6 @@ in
     enable = true;
     gitCredentialHelper.enable = true;
   };
-  programs.git = {
-    enable = true;
-    settings = {
-      init.defaultBranch = "main";
-      pull.rebase = true;
-    };
-  };
   home.file.".tmux.conf".text = "source-file ~/.config/tmux/tmux.conf\n";
   programs.tmux = {
     enable = true;
@@ -64,11 +61,11 @@ in
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks."github.com" = {
-      hostname = "github.com";
-      user = "git";
-      identityFile = "${config.home.homeDirectory}/.ssh/github";
-      identitiesOnly = true;
+    settings."github.com" = {
+      HostName = "github.com";
+      User = "git";
+      IdentityFile = "${config.home.homeDirectory}/.ssh/github";
+      IdentitiesOnly = true;
     };
   };
 }

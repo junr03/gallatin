@@ -7,7 +7,7 @@ import unittest
 
 import tomlkit
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts/merge-codex-config.py"
+SCRIPT = Path(os.environ.get("CODEX_MERGE_SCRIPT", Path(__file__).resolve().parents[1] / "merge-config.py"))
 
 
 class MergeCodexConfigTest(unittest.TestCase):
@@ -32,6 +32,33 @@ class MergeCodexConfigTest(unittest.TestCase):
             self.assertEqual(config.stat().st_mode & 0o777, 0o600)
             subprocess.run(command, check=True)
             self.assertEqual(config.read_text(), first)
+
+    def test_read_only_config_becomes_writable_even_without_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = root / "shared.toml"
+            config = root / "config.toml"
+            shared.write_text('model = "example"\n')
+            config.write_text(shared.read_text())
+            config.chmod(0o444)
+            subprocess.run([sys.executable, str(SCRIPT), str(shared), str(config)], check=True)
+            self.assertTrue(config.stat().st_mode & 0o200)
+            self.assertEqual(config.read_text(), shared.read_text())
+
+    @unittest.skipUnless(os.environ.get("CODEX_STORE_FIXTURE"), "requires Nix store fixture")
+    def test_nix_store_symlink_becomes_writable_and_preserves_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = root / "shared.toml"
+            shared.write_text('model = "new"\n')
+            config = root / "config.toml"
+            config.symlink_to(os.environ["CODEX_STORE_FIXTURE"])
+            subprocess.run([sys.executable, str(SCRIPT), str(shared), str(config)], check=True)
+            self.assertFalse(config.is_symlink())
+            self.assertTrue(config.stat().st_mode & 0o200)
+            data = tomlkit.parse(config.read_text())
+            self.assertEqual(data["model"], "new")
+            self.assertEqual(data["projects"]["local"]["trust_level"], "trusted")
 
     def test_symlink_is_not_replaced(self):
         with tempfile.TemporaryDirectory() as directory:

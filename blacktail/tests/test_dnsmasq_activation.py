@@ -40,7 +40,7 @@ exec "$@"
                 path = root / name
                 path.write_text(content)
                 path.chmod(0o755)
-            env = {**os.environ, "PATH": f"{root}:/usr/bin:/bin", "TEST_DIR": directory,
+            env = {**os.environ, "PATH": f"{root}:{os.environ.get('PATH', '/usr/bin:/bin')}", "TEST_DIR": directory,
                    "START_RESULT": start_result, "ANSWER": answer, "FAIL_RELOAD": fail_reload}
             result = subprocess.run(["bash", str(SCRIPT), "example.test", "192.0.2.1"],
                                     env=env, capture_output=True, text=True)

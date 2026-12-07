@@ -33,9 +33,9 @@ jobs:
           args=()
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
             git diff --check "$BASE_SHA"..HEAD
-            while read -r rev; do args+=(--rev "$rev"); done < <(git rev-list "$BASE_SHA"..HEAD)
+            args=(--range "$BASE_SHA" "$(git rev-parse HEAD)")
           fi
-          python3 electricpeak/scripts/check-public-boundary.py --content-only "${args[@]}"
+          python3 scripts/check-public.py "${args[@]}"
           nix develop .#public --command gitleaks git --redact --no-banner .
       - name: Parse every Nix expression
         if: runner.os == 'Linux'
@@ -48,10 +48,7 @@ jobs:
       - name: Python and Ruby regressions
         if: runner.os == 'Linux'
         run: |
-          # Nix, not the shell, expands builtins.currentSystem.
-          # shellcheck disable=SC2016
-          nix shell --impure --expr 'let pkgs = (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}; in pkgs.python3.withPackages (p: [ p.tomlkit ])' --command bash -c "python3 -m unittest discover -s tests -p 'test_*.py' && python3 -m unittest discover -s blacktail/tests -p 'test_*.py' && python3 -m unittest discover -s electricpeak/scripts/tests -p 'test_*.py'"
-          ruby blacktail/tests/test_muse_download_strategy.rb
+          nix develop .#public --command ./scripts/test --language
       - name: Verify generated Compose modules and service images
         if: runner.os == 'Linux'
         run: |
@@ -66,7 +63,4 @@ jobs:
           SYSTEM: ${{ matrix.system }}
         shell: bash
         run: |
-          nix eval --no-write-lock-file --json ".#checks.$SYSTEM" --apply builtins.attrNames | python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)))' > "$RUNNER_TEMP/checks"
-          while IFS= read -r check; do
-            nix build --no-write-lock-file --no-link --print-build-logs ".#checks.$SYSTEM.$check"
-          done < "$RUNNER_TEMP/checks"
+          ./scripts/test --nix --system "$SYSTEM"

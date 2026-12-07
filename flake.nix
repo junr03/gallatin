@@ -60,10 +60,6 @@
       url = "github:brizzbuzz/opnix/0ea3a9e6a94fdd0c444aa7729b98e568a0588222";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    codex-cli-nix = {
-      url = "github:sadjow/codex-cli-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
   outputs =
     inputs@{ nixpkgs, ... }:
@@ -78,15 +74,34 @@
         "aarch64-darwin"
         "x86_64-linux"
       ];
+      mergeOutputs = import ./lib/merge-outputs.nix { inherit lib; };
       shared = {
+        overlays.default = import ./shared/packages/overlay.nix;
+        homeManagerModules = {
+          codex = import ./shared/codex/home-manager.nix;
+          skills = import ./shared/skills;
+          neovim = import ./shared/neovim/home-manager.nix;
+          zsh = import ./shared/zsh/home-manager.nix;
+          user-defaults = import ./shared/user/home-manager.nix;
+        };
         darwinModules.github-actions-runner = import ./shared/runners/darwin-github-runner.nix;
         nixosModules.github-actions-runner = import ./shared/runners/nixos-github-runner.nix;
+        devShells = lib.genAttrs systems (system:
+          let pkgs = nixpkgs.legacyPackages.${system}; in {
+            public = pkgs.mkShell {
+              packages = with pkgs; [
+                (python3.withPackages (p: [ p.tomlkit ]))
+                ruby git actionlint gitleaks shellcheck
+              ];
+            };
+          });
         packages = lib.genAttrs systems (
           system:
           let
-            pkgs = nixpkgs.legacyPackages.${system};
+            pkgs = import nixpkgs { inherit system; overlays = [ (import ./shared/packages/overlay.nix) ]; };
           in
           {
+            codex = pkgs.codex;
             github-actions-runner = pkgs.callPackage ./shared/runners/github-actions-runner.nix { };
             codex-config = pkgs.callPackage ./shared/codex { };
             rename-picture = pkgs.callPackage ./shared/rename-picture/rename-picture.nix { };
@@ -95,15 +110,30 @@
         checks = lib.genAttrs systems (
           system:
           let
-            pkgs = nixpkgs.legacyPackages.${system};
+            pkgs = import nixpkgs { inherit system; overlays = [ (import ./shared/packages/overlay.nix) ]; };
           in
           {
+            shared-composition = import ./lib/tests.nix { inherit lib pkgs; };
+            shared-family-packages = import ./shared/packages/tests.nix { inherit pkgs; self = inputs.self; };
+            shared-codex = pkgs.callPackage ./shared/codex/tests { inherit (inputs) home-manager; };
+            shared-user-defaults = pkgs.callPackage ./shared/user/tests.nix { inherit (inputs) home-manager; };
+            shared-runners = pkgs.callPackage ./shared/runners/tests.nix { };
             shared-skills = pkgs.callPackage ./shared/skills/tests { };
             shared-neovim = pkgs.callPackage ./shared/neovim/tests { };
             shared-base-packages = import ./shared/base-packages/tests.nix { inherit pkgs; self = inputs.self; };
           }
         );
       };
+      combined = mergeOutputs ([ shared (import ./scripts/commands.nix { inherit nixpkgs systems; }) ] ++ families);
+      contracts = builtins.fromJSON (builtins.readFile ./family-contracts.json);
+      familyChecks = lib.genAttrs systems (system:
+        lib.mapAttrs (_: family: builtins.attrNames (shared.checks.${system} or { })
+          ++ builtins.attrNames (family.checks.${system} or { }))
+          (lib.filterAttrs (name: _: contracts.${name}.system == system) {
+            blacktail = builtins.elemAt families 0;
+            electricpeak = builtins.elemAt families 1;
+            hyalite = builtins.elemAt families 2;
+          }));
     in
-    lib.foldl' lib.recursiveUpdate (lib.recursiveUpdate shared (import ./scripts/commands.nix { inherit nixpkgs systems; })) families;
+    combined // { inherit familyChecks; };
 }

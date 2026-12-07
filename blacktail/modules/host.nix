@@ -33,10 +33,9 @@ in
   networking.computerName = lib.mkIf (macNameOverride != "") macNameOverride;
 
   imports = [
-    ./runner-module.nix
+    ../../shared/runners/darwin-github-runner.nix
     ./home-manager.nix
     ./rex/preferences.nix
-    ./.
   ];
 
   users.users.${user}.openssh.authorizedKeys.keyFiles = hostProfile.authorizedKeyFiles or [ ];

@@ -1,3 +1,3 @@
 {
-  nixpkgs.config.allowUnfree = true;
+  imports = [ ./host.nix ./package-policy.nix ];
 }

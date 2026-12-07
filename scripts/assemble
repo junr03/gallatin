@@ -39,6 +39,52 @@ def export(repo, revision, destination):
         raise RuntimeError((error or extract.stderr).decode(errors='replace').strip())
 
 
+def validate_private_contracts(tree):
+    """Validate present private families against the selected public commit's manifest."""
+    manifest = tree / 'family-contracts.json'
+    if not manifest.exists() and not manifest.is_symlink():
+        return  # Older public revisions predate the manifest.
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError('invalid family-contracts.json: expected a regular file')
+    try:
+        contracts = json.loads(manifest.read_text())
+    except (ValueError, UnicodeError):
+        raise ValueError('invalid family-contracts.json: expected valid JSON') from None
+    if not isinstance(contracts, dict):
+        raise ValueError('invalid family-contracts.json: expected an object')
+    checked = {}
+    for family, contract in contracts.items():
+        if not isinstance(family, str) or not re.fullmatch(r'[a-z][a-z0-9-]*', family):
+            raise ValueError('invalid family-contracts.json: invalid family name')
+        if not isinstance(contract, dict) or not isinstance(contract.get('privateFiles'), list):
+            raise ValueError(f'invalid family-contracts.json: {family} requires a privateFiles list')
+        paths = contract['privateFiles']
+        if not paths or any(not isinstance(path, str) or not path or '\\' in path or
+                            path.startswith('/') or any(part in ('', '.', '..') for part in path.split('/')) or
+                            any(ord(char) < 32 for char in path) for path in paths):
+            raise ValueError(f'invalid family-contracts.json: unsafe privateFiles entry for {family}')
+        checked[family] = paths
+    sensitive = tree / 'sensitive'
+    for family, paths in checked.items():
+        root = sensitive / family
+        if not root.exists() and not root.is_symlink():
+            continue
+        if root.is_symlink() or not root.is_dir():
+            raise ValueError(f'invalid private family directory: {family}')
+        resolved_root = root.resolve()
+        missing = []
+        for path in paths:
+            candidate = root / path
+            try:
+                resolved = candidate.resolve(strict=True)
+                if not resolved.is_relative_to(resolved_root) or not resolved.is_file():
+                    missing.append(path)
+            except (OSError, RuntimeError):
+                missing.append(path)
+        if missing:
+            raise ValueError(f'incomplete private family {family}: missing or unsafe files: ' + ', '.join(missing))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--public-source', type=Path, default=DEFAULT_PUBLIC)
@@ -84,6 +130,7 @@ def main():
                     raise ValueError('public revision already contains sensitive/')
                 destination.mkdir()
                 export(private, private_revision, destination)
+                validate_private_contracts(tree)
             metadata.write_text(json.dumps({
                 'publicRevision': public_revision, 'privateRevision': private_revision,
             }, indent=2) + '\n')

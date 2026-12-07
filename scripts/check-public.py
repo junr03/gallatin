@@ -1,43 +1,22 @@
 #!/usr/bin/env python3
-"""Reject private Blacktail paths and high-confidence credential material."""
+"""Reject private Gallatin paths and high-confidence credential material."""
 
 from __future__ import annotations
 
 import argparse
-import fnmatch
+import os
+import ipaddress
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 
-PRIVATE_PATHS = {".blacktail.local", "hosts", "keys", "secrets"}
-PRIVATE_PATH_PREFIXES = (
-    "hosts/",
-    "keys/",
-    "secrets/",
-    "private-config/",
-)
-PRIVATE_PATH_GLOBS = (
-    "*.age",
-    "**/*.age",
-    "*.key",
-    "**/*.key",
-    "*.pem",
-    "**/*.pem",
-    "*.p12",
-    "**/*.p12",
-    "*.pfx",
-    "**/*.pfx",
-    "*credential*",
-    "**/*credential*",
-    "*password*",
-    "**/*password*",
-    "*secret*",
-    "**/*secret*",
-    "*token*",
-    "**/*token*",
-)
+PRIVATE_FAMILIES = {"blacktail", "electricpeak", "hyalite"}
+PRIVATE_ROOTS = {"sensitive", "private-config", "deployment.nix", ".blacktail.local", "hosts", "keys", "secrets"}
+PRIVATE_FAMILY_ROOTS = {"hosts", "keys", "secrets", "private-config", ".blacktail.local"}
+CREDENTIAL_NAMES = {".env.local", ".env.production", "id_dsa", "id_ecdsa", "id_ed25519", "id_rsa"}
+CREDENTIAL_SUFFIXES = (".age", ".key", ".pem", ".p12", ".pfx", ".kdbx")
 
 # Keep the patterns high-confidence. GitHub secret-scanning push protection is
 # the provider-aware second layer; this checker also protects private material
@@ -62,6 +41,7 @@ CONTENT_PATTERNS = (
         "Slack token",
         re.compile(rb"(?<![A-Za-z0-9_])xox[baprs]-[0-9A-Za-z-]{20,}(?![A-Za-z0-9_])"),
     ),
+    ("1Password token", re.compile(rb"(?<![A-Za-z0-9_])ops_[A-Za-z0-9_]{20,}(?![A-Za-z0-9_])")),
 )
 ZERO_SHA = "0" * 40
 SHA_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
@@ -142,19 +122,14 @@ def revision_paths(revision: str) -> list[tuple[str, str]]:
 def path_violations(entries: list[tuple[str, str]]) -> list[str]:
     violations: list[str] = []
     for mode, path in entries:
-        # The submodule gitlink is the deliberate public/private boundary. Its
-        # contents are not part of this repository's index.
-        if path == "private-config" and mode == "160000":
-            continue
-
-        if path == "private-config" or path in PRIVATE_PATHS:
+        parts = path.split("/")
+        basename = parts[-1].lower()
+        if mode == "160000" or path == ".gitmodules":
+            violations.append(f"{path} (Git submodules are forbidden)")
+        elif parts[0] in PRIVATE_ROOTS or (parts[0] in PRIVATE_FAMILIES and len(parts) > 1 and parts[1] in PRIVATE_FAMILY_ROOTS):
             violations.append(f"{path} (private path)")
-            continue
-        if any(path.startswith(prefix) for prefix in PRIVATE_PATH_PREFIXES):
-            violations.append(f"{path} (private path)")
-            continue
-        if any(fnmatch.fnmatchcase(path, pattern) for pattern in PRIVATE_PATH_GLOBS):
-            violations.append(f"{path} (private-looking path)")
+        elif basename in CREDENTIAL_NAMES or basename.endswith(CREDENTIAL_SUFFIXES):
+            violations.append(f"{path} (credential-shaped path)")
     return violations
 
 
@@ -176,6 +151,34 @@ def content_violations(entries: list[GitEntry]) -> list[str]:
             blobs[object_id] = result.stdout
 
         contents = blobs[object_id]
+        if path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml")):
+            # Public CI must not access private credentials or infrastructure.
+            for pattern, label in (
+                (rb"\$\{\{\s*secrets\.", "workflow references secrets"),
+                (rb"(?im)^\s*(?:-\s*)?environment\s*:", "workflow uses protected environment"),
+                (rb"(?im)(?:^\s*-?\s*run:\s*(?:bash\s+)?(?:\./)?\.github/scripts/checkout-private-source\.sh|tailscale/github-action|repository\s*:\s*example/private-config)", "workflow crosses private boundary"),
+            ):
+                if re.search(pattern, contents):
+                    violations.append(f"{path} ({label})")
+        # Family-specific high-confidence production identifiers.
+        for label, pattern in (
+            ("production domain", rb"(?i)(?:^|[^a-z0-9-])(?:[a-z0-9-]+\.)*private\.example\.test(?:[^a-z0-9-]|$)"),
+            ("filesystem UUID", rb"(?i)/dev/disk/by-uuid/[0-9a-f-]+"),
+            ("Home Assistant device identifier", rb"(?im)^\s*device_id\s*:\s*[0-9a-f]{24,}\s*(?:#.*)?$"),
+            ("Home Assistant serial-bearing entity", rb"(?i)\b(?:sensor|binary_sensor|switch|light|lock|cover)\.[a-z0-9_]*[0-9]{8,}[a-z0-9_]*\b"),
+        ):
+            for match in re.finditer(pattern, contents):
+                line = contents.count(b"\n", 0, match.start()) + 1
+                violations.append(f"{path}:{line} ({label})")
+        documentation = tuple(ipaddress.ip_network(net) for net in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"))
+        for match in re.finditer(rb"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])", contents):
+            try:
+                address = ipaddress.ip_address(match.group().decode())
+            except ValueError:
+                continue
+            if address.is_private and not address.is_loopback and not address.is_unspecified and not any(address in net for net in documentation):
+                line = contents.count(b"\n", 0, match.start()) + 1
+                violations.append(f"{path}:{line} (private IPv4 address)")
         for label, pattern in CONTENT_PATTERNS:
             for match in pattern.finditer(contents):
                 line_number = contents.count(b"\n", 0, match.start()) + 1
@@ -279,6 +282,8 @@ def check_revision(revision: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
+    source.add_argument("--history", action="store_true", help="scan all reachable commits")
+    source.add_argument("--rev", action="append", dest="revisions", help="scan a committed tree; may be repeated")
     source.add_argument(
         "--commit",
         metavar="SHA",
@@ -302,7 +307,25 @@ def main() -> int:
     args = parser.parse_args()
 
     root = repository_root()
-    if args.pre_push:
+    os.chdir(root)
+    if args.history or args.revisions:
+        if args.history:
+            result = run_git("rev-list", "--all")
+            if result.returncode:
+                print("Unable to enumerate history.", file=sys.stderr)
+                return 2
+            revisions = result.stdout.decode().splitlines()
+        else:
+            revisions = args.revisions
+        violations = []
+        for revision in revisions:
+            resolved = run_git("rev-parse", "--verify", f"{revision}^{{commit}}")
+            if resolved.returncode:
+                print("Unable to resolve a requested commit.", file=sys.stderr)
+                return 2
+            violations.extend(check_revision(resolved.stdout.decode().strip()))
+        scope = "requested history"
+    elif args.pre_push:
         revisions = pushed_commits(args.remote_name)
         violations: list[str] = []
         for revision in revisions:
