@@ -62,9 +62,14 @@ that recovery so a new switch can proceed. A partial failure
 reports completed and attempted layers. `nix run .#rollback` restores the
 recorded pair, reports failures, and does not restore application data.
 
+Electricpeak uses the standard NixOS system profile and `switch-to-configuration`.
+After a failed or interrupted activation, fix the error and rerun
+`nix run .#switch`. Gallatin keeps the original rollback generation available.
+A switch can run from a Rex PTY and may interrupt that session if NixOS
+restarts Rex.
+
 Hyalite reloads the user service manager and refreshes the keepalive timer. Rex
 is always reported as a pending handoff; from another session, run
-`nix run .#handoff` to start the socket, restart Rex, verify both, and record completion. Electricpeak
-switching can be invoked from a Rex PTY; activation may interrupt that session if
-its service is restarted. See [operations.md](operations.md) for activation
-checks and application-data recovery.
+`nix run .#handoff` to start the socket, restart Rex, verify both, and record
+completion. See [operations.md](operations.md) for activation checks and
+application-data recovery.

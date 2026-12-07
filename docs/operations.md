@@ -46,8 +46,9 @@ replacement service.
 ## Recovery
 
 On a partial switch, preserve the reported phase, previous and active
-generations, exact public/private pair and private diagnostic location. Use
-`nix run .#rollback` to restore the recorded generations; verify them and
+generations, exact public/private pair and private diagnostic location. On
+Electricpeak, you can fix the error and retry the switch directly. Use
+`nix run .#rollback` to restore the recorded generations when needed. Verify them and
 reconnect through an independent session. Configuration rollback does not
 restore databases, container volumes, plugin state or other mutable application
 data. Recover those from their existing backups and verify consistency before
