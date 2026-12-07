@@ -43,7 +43,8 @@ the temporary assembly's relative inputs; the checkout and lockfile stay unchang
 it builds both the System Manager and Home Manager layers. `check` builds the selected target and its family regression checks, including
 shared checks listed in `familyChecks`. Root CI runs the full flake checks
 separately. `scripts/test` runs the discovered Python and Ruby suites and all
-native Nix checks; use `scripts/test --language` or `scripts/test --nix` to run
+native Nix checks; use `nix develop .#public --command scripts/test --language`
+or `scripts/test --nix` to run
 one part. `update` updates the flake lock, shared skills repository revision,
 runner release pins, and the shared Codex release metadata using GitHub’s
 official release asset digests. Codex metadata for both supported platforms is

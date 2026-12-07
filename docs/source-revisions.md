@@ -11,7 +11,7 @@ The imported snapshots have the following Git provenance. The original repositor
 
 The Hyalite snapshot includes the patch from the active Codex adapter branch. Production overrides and sensitive source provenance belong in the private repository.
 
-## Dependency tracks
+## Dependency sources
 
 The root lockfile records shared Nixpkgs, Home Manager and platform inputs. System Manager uses its own upstream Nixpkgs for Ubuntu compatibility. Electricpeak uses the NixOS unstable package set for ZeroTier and the snapshot Rex channel. Blacktail and Hyalite use the Rex preview channel. The external Electricpeak services source gets the local rename-picture package through its Gallatin input.
 

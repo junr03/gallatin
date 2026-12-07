@@ -25,14 +25,14 @@ in
   programs.bash = {
     enable = true;
     shellAliases = aliases;
-    initExtra = environment;
-    profileExtra = environment;
+    initExtra = lib.mkDefault environment;
+    profileExtra = lib.mkDefault environment;
   };
   programs.zsh = {
     enable = true;
     shellAliases = aliases;
-    initContent = lib.mkOrder 1500 environment;
-    profileExtra = environment;
+    initContent = lib.mkDefault (lib.mkOrder 1500 environment);
+    profileExtra = lib.mkDefault environment;
   };
   programs.direnv = {
     enable = true;
@@ -44,13 +44,13 @@ in
     enable = true;
     gitCredentialHelper.enable = true;
   };
-  home.file.".tmux.conf".text = "source-file ~/.config/tmux/tmux.conf\n";
+  home.file.".tmux.conf".text = lib.mkDefault "source-file ~/.config/tmux/tmux.conf\n";
   programs.tmux = {
     enable = true;
     mouse = true;
     historyLimit = 100000;
     baseIndex = 1;
-    extraConfig = ''
+    extraConfig = lib.mkDefault ''
       setw -g pane-base-index 1
       set -g status-interval 5
       set -g status-left '#S '
@@ -62,10 +62,10 @@ in
     enable = true;
     enableDefaultConfig = false;
     settings."github.com" = {
-      HostName = "github.com";
-      User = "git";
-      IdentityFile = "${config.home.homeDirectory}/.ssh/github";
-      IdentitiesOnly = true;
+      HostName = lib.mkDefault "github.com";
+      User = lib.mkDefault "git";
+      IdentityFile = lib.mkDefault [ "${config.home.homeDirectory}/.ssh/github" ];
+      IdentitiesOnly = lib.mkDefault true;
     };
   };
 }

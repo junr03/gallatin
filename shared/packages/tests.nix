@@ -27,6 +27,9 @@ let
     && !(predicate { name = "gallatin-unknown-unfree-1.0"; })
   ) publicBlacktail;
   electricpeak = self.nixosConfigurations.electricpeak-public.config;
+  legacyPolicy = (self.nixosConfigurations.electricpeak-public.extendModules {
+    modules = [{ nixpkgs.config = { allowUnfree = true; allowUnfreePredicate = _: false; }; }];
+  }).config;
   electricpeakHome = electricpeak.home-manager.users.${(import ../../electricpeak/examples/settings.nix).username};
   hyalite = self.homeConfigurations.hyalite-example.config;
   linuxChecks =
@@ -36,6 +39,8 @@ let
     && managed hyalite
     && electricpeak.electricpeak.unfreePackages == electricpeak.gallatin.unfreePackages
     && !(electricpeak.nixpkgs.config.allowUnfree or false)
+    && legacyPolicy.nixpkgs.config.allowUnfreePredicate { pname = "claude-code"; version = "fixture"; }
+    && !legacyPolicy.nixpkgs.config.allowUnfree
     && !(electricpeak.nixpkgs.config.allowUnfreePredicate { name = "gallatin-unknown-unfree-1.0"; });
 in
 assert official.version == release.version;

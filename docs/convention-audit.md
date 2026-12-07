@@ -19,9 +19,22 @@ macOS, Electricpeak a NixOS server, and Hyalite selected Ubuntu layers. The
 | Private assembly | [Family contracts](assembly.md#private-family-contracts) validate complete private trees early while preserving public examples. |
 | Documentation | Root and family guides describe outputs, examples, private contracts, operations, shared modules and dependency exceptions. |
 
-Compatibility exceptions, imported provenance, and update ownership are recorded
-in [source revisions](source-revisions.md). Public checks cannot establish
-production parity. Native Darwin builds and trusted integration of the exact
-candidate public/private pair must be run where those environments are available;
-host activation remains manual. See the
+Dependency sources, imported provenance, and update ownership are recorded in
+[source revisions](source-revisions.md).
+
+Validation completed locally:
+
+- All 16 Linux checks build, including the Electricpeak public system and both
+  Hyalite layers. The exported Hyalite module is also built with ordinary caller
+  packages to verify that it selects the common official Codex release.
+- The discovered language suites pass: 57 Python tests (one store-fixture test
+  skipped outside Nix) and six Ruby tests. The shared Codex Nix check supplies
+  that fixture and runs the migration test.
+- Darwin public configurations evaluate. All production configurations evaluate
+  against the pinned private source with a Blacktail account selection.
+- Legacy private package predicates and Hyalite shell declarations have regression
+  coverage alongside the new common interfaces.
+
+Native Darwin builds and production builds remain separate validation; no host
+activation was performed. See the
 [migration validation requirements](adr/0003-consolidate-all-families-in-one-migration.md).
