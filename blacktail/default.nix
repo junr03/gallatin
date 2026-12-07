@@ -70,7 +70,6 @@ in
     blacktail-profiles = import ./tests/profiles.nix { inherit lib pkgs; };
     blacktail-npm = import ./tests/npm.nix { inherit home-manager pkgs; };
     blacktail-skills = import ./tests/skills.nix { inherit home-manager lib pkgs; };
-    blacktail-codex = import ./tests/codex.nix { inherit home-manager pkgs; };
     blacktail-editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex; };
   } // lib.mapAttrs' (name: configuration: lib.nameValuePair "${name}-system" configuration.system) examples;
 }

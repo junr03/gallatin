@@ -129,9 +129,10 @@ in
           # Link Gallatin's shared skills and any additional Blacktail skill sources.
           ./skills.nix
           # Install Gallatin's shared Codex configuration and supporting files.
-          ./codex.nix
+          ../../shared/codex/home-manager.nix
         ];
 
+        gallatin.codex.enable = true;
         gallatin.neovim.enable = true;
         gallatin.zsh.enable = true;
         gallatin.git.enable = true;
