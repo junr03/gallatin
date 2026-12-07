@@ -32,9 +32,11 @@ Validation completed locally:
   that fixture and runs the migration test.
 - Darwin public configurations evaluate. All production configurations evaluate
   against the pinned private source with a Blacktail account selection.
+- The production Electricpeak system and Hyalite home and system configurations
+  build against that exact committed pair. Private build logs stay local.
 - Legacy private package predicates and Hyalite shell declarations have regression
   coverage alongside the new common interfaces.
 
-Native Darwin builds and production builds remain separate validation; no host
-activation was performed. See the
+Native Darwin builds remain separate validation; no host activation was performed.
+See the
 [migration validation requirements](adr/0003-consolidate-all-families-in-one-migration.md).
