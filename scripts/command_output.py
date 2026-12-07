@@ -54,7 +54,7 @@ class Reporter:
                                 tail.extend(text.splitlines())
                                 if self.verbose:
                                     print(text, end='', file=sys.stderr, flush=True)
-                        if time.monotonic() >= next_update:
+                        if os.path.basename(str(command[0])) != 'sudo' and time.monotonic() >= next_update:
                             print(f'  Still working: {label.lower()} (details in log)', flush=True)
                             next_update = time.monotonic() + 15
                 status = process.wait()

@@ -55,6 +55,18 @@ class CommandOutputTest(unittest.TestCase):
             report.close()
             self.assertIn('plugin checkout detail', stream.getvalue())
 
+    def test_sudo_prompt_is_not_interrupted_by_progress(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root, 'PATH': root + os.pathsep + os.environ['PATH']}):
+            sudo = Path(root) / 'sudo'
+            sudo.write_text('#!/bin/sh\nsleep 2\n')
+            sudo.chmod(0o755)
+            report = output.Reporter()
+            stream = io.StringIO()
+            with patch.object(output.time, 'monotonic', side_effect=range(0, 2000, 20)), contextlib.redirect_stdout(stream):
+                report.run(['sudo'], label='Selecting system generation')
+            report.close()
+            self.assertNotIn('Still working', stream.getvalue())
+
     def test_child_inherits_stdin_without_logging_it(self):
         with tempfile.TemporaryDirectory() as root:
             code = ('import sys; sys.path.insert(0, ' + repr(str(SCRIPT.parent)) + '); '
