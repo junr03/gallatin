@@ -34,9 +34,9 @@ let
         inherit macNameOverride;
       };
       modules = [
-        { nixpkgs.overlays = [ rust-overlay.overlays.default (import ../shared/packages/overlay.nix) ]; }
+        { nixpkgs.overlays = [ rust-overlay.overlays.default inputs.codex-cli-nix.overlays.default ]; }
         determinate.darwinModules.default
-        ./modules
+        ./modules/host.nix
         home-manager.darwinModules.home-manager
         nix-homebrew.darwinModules.nix-homebrew
         {
@@ -69,7 +69,6 @@ in
     blacktail-profile-packages = import ./tests/profile-packages.nix { inherit lib pkgs; };
     blacktail-profiles = import ./tests/profiles.nix { inherit lib pkgs; };
     blacktail-npm = import ./tests/npm.nix { inherit home-manager pkgs; };
-    blacktail-skills = import ./tests/skills.nix { inherit home-manager lib pkgs; };
     blacktail-editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex; };
   } // lib.mapAttrs' (name: configuration: lib.nameValuePair "${name}-system" configuration.system) examples;
 }

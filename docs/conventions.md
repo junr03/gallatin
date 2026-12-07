@@ -4,8 +4,10 @@ Each family `default.nix` takes the root flake inputs and returns named outputs;
 family modules express host roles and platform differences. Put reusable behavior
 in `shared/`, and preserve distinct Darwin, NixOS, and Ubuntu lifecycle semantics.
 Add family package selections in its package list rather than a universal host
-factory. Declare unfree package names through `gallatin.unfreePackages`;
-`electricpeak.unfreePackages` remains a compatibility alias. The declaration list
+factory. Electricpeak declares unfree Nix package names through
+`gallatin.unfreePackages`; `electricpeak.unfreePackages` remains a compatibility
+alias. Blacktail installs Rex through Homebrew and has no separate package-policy
+module. The declaration list
 owns the final Nixpkgs predicate, including when private modules retain an older
 predicate. Shared base packages
 and their independent-consumption contract are documented in

@@ -21,7 +21,7 @@ def merge_settings(current, declared):
 
 def main():
     if len(sys.argv) != 3:
-        raise SystemExit("usage: codex-config-merge.py DEFAULTS CONFIG")
+        raise SystemExit("usage: merge-config.py DEFAULTS CONFIG")
 
     defaults_path = Path(sys.argv[1])
     config_path = Path(sys.argv[2])

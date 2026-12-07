@@ -13,14 +13,12 @@ The Hyalite snapshot includes the patch from the active Codex adapter branch. Pr
 
 ## Dependency sources
 
-The root lockfile records shared Nixpkgs, Home Manager and platform inputs. System Manager uses its own upstream Nixpkgs for Ubuntu compatibility. Electricpeak uses the NixOS unstable package set for ZeroTier and the snapshot Rex channel. Blacktail and Hyalite use the Rex preview channel. The external Electricpeak services source gets the local rename-picture package through its Gallatin input.
+The root lockfile records shared Nixpkgs, Home Manager and platform inputs. System Manager uses its own upstream Nixpkgs for Ubuntu compatibility. Electricpeak uses the snapshot Rex channel. Hyalite uses the Rex preview channel. Blacktail installs the stable `rex-app` Homebrew cask and uses the Rex Home Manager module for configuration without installing a Nix Rex package. The external Electricpeak services source gets the local rename-picture package through its Gallatin input.
 
 OpNix retains its source repository's compatibility pin and client-lifetime patch. Advancing it requires passing the protected-alias preflight and retrieval tests in a Nix sandbox. Persistent-state versions remain family-owned. Ubuntu owns its base OS.
 
 The runner archive hashes come from the GitHub Actions runner release. The LazyVim lockfile follows each plugin's selected branch. Gallatin's skills repository remains pinned to a Git revision.
 
-Codex uses one official stable release across the supported macOS and Linux
-platforms. `shared/packages/codex-release.json` records version and asset
-digests; `shared/packages/codex.nix` packages it. The update command fetches
-official release metadata and validates both platform assets before replacing
-the manifest. The current pinned release is 0.174.0.
+Codex comes from the upstream `codex-cli-nix` flake on both macOS and Linux.
+Gallatin does not maintain a separate Codex release manifest. Updating the
+flake lock advances the provider and its package selection.

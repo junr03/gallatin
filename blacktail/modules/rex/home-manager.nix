@@ -1,12 +1,15 @@
-{ config, lib, ... }:
+{ config, lib, rexExecutable, ... }:
 let
-  rexBin = lib.getExe config.programs.rex.package;
+  rexBin = lib.escapeShellArg rexExecutable;
 in
 {
   programs.rex = {
     enable = true;
+    package = null;
     config = builtins.readFile ./init.lua;
   };
+
+  programs.ssh.includes = [ "${config.home.homeDirectory}/.config/rex/ssh_config" ];
 
   home.activation.reloadRexConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     if ${rexBin} --autostart=false server status >/dev/null 2>&1; then

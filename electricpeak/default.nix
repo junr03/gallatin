@@ -7,25 +7,18 @@ inputs@{
     }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; overlays = [ (import ../shared/packages/overlay.nix) ]; };
+      pkgs = import nixpkgs { inherit system; overlays = [ inputs.codex-cli-nix.overlays.default ]; };
       privateRoot = ../sensitive/electricpeak;
       private = import ../lib/private-family.nix { lib = nixpkgs.lib; } { family = "electricpeak"; root = privateRoot; };
       hasPrivate = private.available;
       settings = requirePrivate: if requirePrivate then import (privateRoot + "/settings.nix") else import ./examples/settings.nix;
       lib = pkgs.lib;
       familyPackages = import ./packages { inherit inputs pkgs; };
-      zerotierPkgs = import inputs."nixpkgs-zerotier" {
-        inherit system;
-        config.allowUnfreePredicate = pkg:
-          builtins.elem (lib.getName pkg) [
-            "zerotierone"
-          ];
-      };
       makeNixosConfiguration = requirePrivateSystemConfiguration:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit self zerotierPkgs requirePrivateSystemConfiguration;
+            inherit self requirePrivateSystemConfiguration;
             electricpeakSettings = settings requirePrivateSystemConfiguration;
             electricpeakServices = inputs.electricpeak-services;
             gallatin = self.outPath;
@@ -35,7 +28,7 @@ inputs@{
             familyPackages.opnixModule
             {
               _module.args.electricpeakOpnix = familyPackages.opnix;
-              nixpkgs.overlays = [ (import ../shared/packages/overlay.nix) ];
+              nixpkgs.overlays = [ inputs.codex-cli-nix.overlays.default ];
             }
             home-manager.nixosModules.home-manager
             {

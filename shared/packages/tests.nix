@@ -3,7 +3,7 @@ let
   lib = pkgs.lib;
   system = pkgs.stdenv.hostPlatform.system;
   official = self.packages.${system}.codex;
-  release = builtins.fromJSON (builtins.readFile ./codex-release.json);
+  upstream = self.inputs.codex-cli-nix.packages.${system}.default;
   hasPackage = package: packages: builtins.any (candidate: toString candidate == toString package) packages;
   managed = home:
     home.gallatin.codex.enable
@@ -16,15 +16,14 @@ let
       config = host.config;
       homes = builtins.attrValues config.home-manager.users;
       installed = config.environment.systemPackages;
-      predicate = config.nixpkgs.config.allowUnfreePredicate;
     in
     toString host.pkgs.codex == toString official
-    && host.pkgs.codex.version == release.version
+    && host.pkgs.codex.version == official.version
     && hasPackage official installed
     && homes != [ ] && lib.all managed homes
     && !(config.nixpkgs.config.allowUnfree or false)
-    && predicate { name = "rex-1.0"; }
-    && !(predicate { name = "gallatin-unknown-unfree-1.0"; })
+    && builtins.any (cask: cask.name == "rex-app") config.homebrew.casks
+    && lib.all (home: home.programs.rex.package == null) homes
   ) publicBlacktail;
   electricpeak = self.nixosConfigurations.electricpeak-public.config;
   legacyPolicy = (self.nixosConfigurations.electricpeak-public.extendModules {
@@ -43,6 +42,7 @@ let
     && !legacyPolicy.nixpkgs.config.allowUnfree
     && !(electricpeak.nixpkgs.config.allowUnfreePredicate { name = "gallatin-unknown-unfree-1.0"; });
 in
-assert official.version == release.version;
+assert toString official == toString upstream;
+assert official.version == upstream.version;
 assert if system == "aarch64-darwin" then blacktailChecks != [ ] && lib.all (x: x) blacktailChecks else linuxChecks;
 pkgs.runCommand "shared-family-packages-check" { } "touch $out"

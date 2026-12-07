@@ -72,7 +72,10 @@ in
 
   home-manager = {
     backupFileExtension = hostProfile.homeManager.backupFileExtension;
-    extraSpecialArgs = { inherit rex; };
+    extraSpecialArgs = {
+      inherit rex;
+      rexExecutable = "${config.homebrew.prefix}/bin/rex";
+    };
     useGlobalPkgs = true;
     # Install declared npm packages in the user's prefix during Home Manager activation.
     sharedModules = [
@@ -123,16 +126,17 @@ in
           ../../shared/git/home-manager.nix
           ../../shared/ssh/home-manager.nix
           ../../shared/tmux/home-manager.nix
-          # Rex package installation and local configuration.
+          # Rex cask configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
           # Link Gallatin's shared skills and any additional Blacktail skill sources.
-          ./skills.nix
+          ../../shared/skills
           # Install Gallatin's shared Codex configuration and supporting files.
           ../../shared/codex/home-manager.nix
         ];
 
         gallatin.codex.enable = true;
+        gallatin.skills.enable = true;
         gallatin.neovim.enable = true;
         gallatin.zsh.enable = true;
         gallatin.git.enable = true;

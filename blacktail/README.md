@@ -15,8 +15,10 @@ Do not activate an example on a real host.
 Add profile package selections in `modules/packages.nix`, Homebrew selections in
 `modules/brews.nix` and `modules/casks.nix`, and reusable policy in shared
 modules where appropriate. `Casks/` and `lib/` form the local Homebrew tap; verify
-app pin changes against the vendor release. Unfree package names are declared
-explicitly. Personal identities, keys, and runner credentials stay private or
+app pin changes against the vendor release. Rex is installed through the `rex-app` Homebrew cask; its Lua configuration
+remains managed by Home Manager. Run `/opt/homebrew/bin/rex terminfo setup` for
+terminal compatibility and SSH host setup; the managed SSH config includes Rex's
+per-user guard. Unfree package names are declared explicitly. Personal identities, keys, and runner credentials stay private or
 in runtime secret stores.
 
 The root flake accepts `blacktailUsername` and `blacktailMacName` path inputs;

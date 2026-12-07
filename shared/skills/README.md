@@ -28,12 +28,10 @@ checks apply to existing files.
 Run the discovery and pinned-source checks from the repository root:
 
 ```sh
-nix-build --no-out-link -E 'with import <nixpkgs> {}; callPackage ./shared/skills/tests {}'
+nix build --no-link .#checks.$(nix eval --impure --raw --expr builtins.currentSystem).shared-skills
 ```
 
 Set `gallatin.skills.repositories` for additional repository sources and
 `gallatin.skills.individual.<name>` to a directory containing `SKILL.md` for
 individual skills. Individual names must be safe path components. All sources
-share one destination namespace, and collisions fail evaluation. Blacktail's
-legacy `blacktail.skills.repositories` and `blacktail.skills.individual`
-options remain aliases.
+share one destination namespace, and collisions fail evaluation.

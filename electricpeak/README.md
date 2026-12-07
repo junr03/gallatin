@@ -12,7 +12,7 @@ validation. Public examples remain available with private sources present.
 Add family package selections and unfree declarations in `modules/packages.nix`,
 service configuration under `modules/`, and reusable behavior under `shared/`.
 Keep identities, host settings and credentials private. Electricpeak retains its
-ZeroTier package set, Rex snapshot and OpNix compatibility patch; see
+Rex snapshot and OpNix compatibility patch; see
 [source revisions](../docs/source-revisions.md). Use the root
 [commands](../docs/commands.md), [operations guide](../docs/operations.md), and
 [conventions](../docs/conventions.md) for testing and activation.

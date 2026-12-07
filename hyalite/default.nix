@@ -4,7 +4,7 @@ let
   system = "x86_64-linux";
   pkgs = import nixpkgs {
     inherit system;
-    overlays = [ (import ../shared/packages/overlay.nix) ];
+    overlays = [ inputs.codex-cli-nix.overlays.default ];
     config.allowUnfreePredicate = import ../shared/packages/unfree-predicate.nix { lib = nixpkgs.lib; names = [ "rex" ]; };
   };
   gallatin = inputs.self.outPath;

@@ -46,9 +46,8 @@ separately. `scripts/test` runs the discovered Python and Ruby suites and all
 native Nix checks; use `nix develop .#public --command scripts/test --language`
 or `scripts/test --nix` to run
 one part. `update` updates the flake lock, shared skills repository revision,
-runner release pins, and the shared Codex release metadata using GitHub’s
-official release asset digests. Codex metadata for both supported platforms is
-updated together. It reports each
+and runner release pins. The flake lock update also advances the upstream
+Codex package provider. It reports each
 application, plugin, image, and compatibility pin that
 requires manual review and updating. It exits with status 2 while those manual
 updates remain outstanding.

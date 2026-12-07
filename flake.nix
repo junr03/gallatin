@@ -47,13 +47,16 @@
     };
     rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
     rex-snapshot.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
-    nixpkgs-zerotier.url = "github:NixOS/nixpkgs/nixos-unstable";
     electricpeak-services = {
       url = "github:junr03/electricpeak-services";
       inputs.gallatin = {
         url = "path:./shared/rename-picture";
         flake = false;
       };
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    codex-cli-nix = {
+      url = "github:sadjow/codex-cli-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     opnix = {
@@ -76,7 +79,7 @@
       ];
       mergeOutputs = import ./lib/merge-outputs.nix { inherit lib; };
       shared = {
-        overlays.default = import ./shared/packages/overlay.nix;
+        overlays.default = inputs.codex-cli-nix.overlays.default;
         homeManagerModules = {
           codex = import ./shared/codex/home-manager.nix;
           skills = import ./shared/skills;
@@ -98,7 +101,7 @@
         packages = lib.genAttrs systems (
           system:
           let
-            pkgs = import nixpkgs { inherit system; overlays = [ (import ./shared/packages/overlay.nix) ]; };
+            pkgs = import nixpkgs { inherit system; overlays = [ inputs.codex-cli-nix.overlays.default ]; };
           in
           {
             codex = pkgs.codex;
@@ -110,7 +113,7 @@
         checks = lib.genAttrs systems (
           system:
           let
-            pkgs = import nixpkgs { inherit system; overlays = [ (import ./shared/packages/overlay.nix) ]; };
+            pkgs = import nixpkgs { inherit system; overlays = [ inputs.codex-cli-nix.overlays.default ]; };
           in
           {
             shared-composition = import ./lib/tests.nix { inherit lib pkgs; };
@@ -118,7 +121,7 @@
             shared-codex = pkgs.callPackage ./shared/codex/tests { inherit (inputs) home-manager; };
             shared-user-defaults = pkgs.callPackage ./shared/user/tests.nix { inherit (inputs) home-manager; };
             shared-runners = pkgs.callPackage ./shared/runners/tests.nix { };
-            shared-skills = pkgs.callPackage ./shared/skills/tests { };
+            shared-skills = pkgs.callPackage ./shared/skills/tests { inherit (inputs) home-manager; };
             shared-neovim = pkgs.callPackage ./shared/neovim/tests { };
             shared-base-packages = import ./shared/base-packages/tests.nix { inherit pkgs; self = inputs.self; };
           }
