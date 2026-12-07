@@ -39,6 +39,25 @@ class ActivationTest(unittest.TestCase):
                     activation.switch({'family': 'blacktail', 'profile': 'personal'}, ['/nix/store/new'])
                 activate.assert_not_called()
 
+    def test_electricpeak_retries_with_the_original_rollback_generation(self):
+        selection = {'family': 'electricpeak', 'profile': 'server', 'host': None, 'username': None}
+        before = {'system': '/nix/store/last-good'}
+        new = '/nix/store/fixed-system'
+        for status in ('failed', 'activating', 'rolling-back'):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}):
+                activation.save({'selection': selection, 'previous': before, 'status': status})
+                with patch.object(activation, 'previous', return_value={'system': '/nix/store/partial'}), patch.object(activation, 'execute') as execute:
+                    activation.switch(selection, [new])
+                    record = json.loads(activation.state_file().read_text())
+                    self.assertEqual(record['status'], 'complete')
+                    self.assertEqual(record['previous'], before)
+                    self.assertEqual([call.args[0] for call in execute.call_args_list], [
+                        ['sudo', '-H', 'nix-env', '--profile', '/nix/var/nix/profiles/system', '--set', new],
+                        ['sudo', '-H', new + '/bin/switch-to-configuration', 'switch'],
+                    ])
+                    activation.rollback(selection)
+                    execute.assert_called_with(['sudo', '-H', before['system'] + '/bin/switch-to-configuration', 'switch'])
+
     def test_legacy_profile_is_used_when_xdg_directory_has_no_generation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

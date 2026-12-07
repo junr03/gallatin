@@ -91,15 +91,23 @@ def handoff(family):
 
 def switch(selection, built, first_activation=False):
     family = selection['family']
+    target = {key: selection.get(key) for key in ('family', 'profile', 'host', 'username')}
+    before = None
     path = state_file()
     if path.exists():
         prior = json.loads(path.read_text())
-        if prior.get('status') not in ('complete', 'rolled-back'):
+        status = prior.get('status')
+        if (family == 'electricpeak' and prior.get('selection') == target
+                and status in ('failed', 'activating', 'rolling-back')):
+            # The system profile can already point at a partially activated generation.
+            before = prior['previous']
+        elif status not in ('complete', 'rolled-back'):
             raise ValueError('previous switch or handoff is unresolved; finish handoff or rollback before switching again')
-    before = previous(family)
+    if before is None:
+        before = previous(family)
     if any(value is None for value in before.values()) and not first_activation:
         raise ValueError('a previous generation is missing; use --first-activation after reviewing the first-adoption recovery procedure')
-    record = {'selection': {key: selection.get(key) for key in ('family', 'profile', 'host', 'username')}, 'previous': before, 'completed': [], 'status': 'activating'}
+    record = {'selection': target, 'previous': before, 'completed': [], 'status': 'activating'}
     save(record)
     try:
         layers = [('system', built[-1]), ('user', built[0])] if family == 'hyalite' else [('system', built[0])]
@@ -118,7 +126,11 @@ def switch(selection, built, first_activation=False):
         record['status'] = 'failed'
         save(record)
         print('Activation failed; completed layers:', ', '.join(record['completed']) or 'none',
-              '; attempted layer may have changed. Run nix run .#rollback to restore recorded generations.')
+              '; attempted layer may have changed.')
+        if family == 'electricpeak':
+            print('Fix the activation error and rerun nix run .#switch, or run nix run .#rollback to restore the recorded generation.')
+        else:
+            print('Run nix run .#rollback to restore recorded generations.')
         raise
 
 
@@ -151,6 +163,8 @@ def rollback(selection):
 
 
 def complete_handoff(selection):
+    if selection['family'] != 'hyalite':
+        raise ValueError('the Rex handoff command applies only to Hyalite')
     if os.environ.get('REX_BIN_DIR') or os.environ.get('INVOCATION_ID'):
         raise ValueError('complete handoff from another session')
     record = json.loads(state_file().read_text())
