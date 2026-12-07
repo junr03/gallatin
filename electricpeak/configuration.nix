@@ -54,6 +54,10 @@ in
     # Keep the deployment runner alive after the SSH transport is restarted.
     users.users.github-actions.linger = true;
 
+    # The pinned private configuration still registers this file after the
+    # LazyLibrarian container and its init script were retired.
+    environment.etc."electricpeak/lazylibrarian-init.sh".enable = lib.mkForce false;
+
     # Keep known non-critical failures from blocking the deployment health
     # gate while they are repaired. The verifier still reports these units,
     # but SSH, OpNix, networking, certificates, and all other containers stay
