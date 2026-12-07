@@ -21,8 +21,8 @@ let
   usernameOverride = readOverride (inputs.blacktailUsername or null) "username";
   macNameOverride = readOverride (inputs.blacktailMacName or null) "name";
   selection = import ./profiles.nix { inherit lib; };
-  privatePath = ../. + "/sensitive/blacktail/default.nix";
-  privateProfiles = if builtins.pathExists privatePath then import privatePath { inherit lib usernameOverride; } else { };
+  private = import ../lib/private-family.nix { inherit lib; } { family = "blacktail"; root = ../. + "/sensitive/blacktail"; };
+  privateProfiles = if private.available then import (private.root + "/default.nix") { inherit lib usernameOverride; } else { };
   exampleProfiles = import ./examples { inherit lib usernameOverride; };
   mkConfiguration = name: profile:
     darwin.lib.darwinSystem {
@@ -34,7 +34,7 @@ let
         inherit macNameOverride;
       };
       modules = [
-        { nixpkgs.overlays = [ rust-overlay.overlays.default ]; }
+        { nixpkgs.overlays = [ rust-overlay.overlays.default inputs.codex-cli-nix.overlays.default ]; }
         determinate.darwinModules.default
         ./modules/host.nix
         home-manager.darwinModules.home-manager
@@ -66,12 +66,9 @@ in
 {
   darwinConfigurations = examples // production;
   checks.${system} = {
-    profile-packages = import ./tests/profile-packages.nix { inherit lib pkgs; };
-    profiles = import ./tests/profiles.nix { inherit lib pkgs; };
-    npm = import ./tests/npm.nix { inherit home-manager pkgs; };
-    runner-module = import ./tests/runner-module.nix { inherit lib pkgs; };
-    skills = import ./tests/skills.nix { inherit home-manager lib pkgs; };
-    codex = import ./tests/codex.nix { inherit home-manager pkgs; };
-    editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex; };
+    blacktail-profile-packages = import ./tests/profile-packages.nix { inherit lib pkgs; };
+    blacktail-profiles = import ./tests/profiles.nix { inherit lib pkgs; };
+    blacktail-npm = import ./tests/npm.nix { inherit home-manager pkgs; };
+    blacktail-editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex; };
   } // lib.mapAttrs' (name: configuration: lib.nameValuePair "${name}-system" configuration.system) examples;
 }

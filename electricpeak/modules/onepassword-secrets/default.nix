@@ -32,7 +32,6 @@ let
     "github-actions-authorized-keys"
     "photo-internxt-config"
     "sshd-authorized-keys"
-    "zerotier-network-join"
   ];
   bootstrap = pkgs.writeShellApplication {
     name = "onepassword-secrets-bootstrap";
@@ -67,8 +66,6 @@ let
         opendashboards-private-destinations
         personal-ssh
         github-actions-ssh
-        zerotier-cidr
-        zerotier-id
       EOF
         exit 2
       }
@@ -114,16 +111,6 @@ let
         github-actions-ssh)
           resource="github-actions-authorized-keys.txt"
           storage_kind="file"
-          suffix=".txt"
-          ;;
-        zerotier-cidr)
-          resource="zerotier-network-cidr"
-          storage_kind="field"
-          suffix=".txt"
-          ;;
-        zerotier-id)
-          resource="zerotier-network-id"
-          storage_kind="field"
           suffix=".txt"
           ;;
         *)
@@ -330,20 +317,6 @@ in
       internxtPassword = {
         reference = electricpeakSettings.secretReferences."internxt-password";
         services = [ "photo-internxt-config" ];
-      };
-      zeroTierNetworkCidr = {
-        reference = electricpeakSettings.secretReferences."zerotier-network-cidr";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [ "firewall" ];
-      };
-      zeroTierNetworkId = {
-        reference = electricpeakSettings.secretReferences."zerotier-network-id";
-        owner = "root";
-        group = "root";
-        mode = "0400";
-        services = [ "zerotier-network-join" ];
       };
       vdirsyncerGoogleClientId = {
         reference = electricpeakSettings.secretReferences."vdirsyncer-google-client-id";

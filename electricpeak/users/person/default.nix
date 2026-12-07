@@ -11,6 +11,9 @@ let
 in
 {
 
+  imports = [ ../../../shared/ssh/home-manager.nix ];
+  gallatin.ssh.enable = true;
+
   # Home Manager needs a bit of information about you and the
   # paths it should manage.
   home.username = "${user}";
@@ -45,13 +48,7 @@ in
       enableDefaultConfig = false;
       settings = {
         "*" = {
-          ForwardAgent = false;
-          AddKeysToAgent = "no";
-          Compression = false;
-          ServerAliveInterval = 0;
-          ServerAliveCountMax = 3;
           HashKnownHosts = false;
-          UserKnownHostsFile = "~/.ssh/known_hosts";
           ControlMaster = "no";
           ControlPath = "~/.ssh/master-%r@%n:%p";
           ControlPersist = "no";

@@ -7,6 +7,7 @@ let
   username = "editor-test";
   host = import ../modules/home-manager.nix {
     config.users.users.${username}.home = "/Users/${username}";
+    config.homebrew.prefix = "/opt/homebrew";
     inherit pkgs rex;
     inherit (pkgs) lib;
     hostProfile = {
@@ -24,7 +25,7 @@ let
   };
   home = home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
-    extraSpecialArgs = { inherit rex; };
+    extraSpecialArgs = host.home-manager.extraSpecialArgs;
     modules = host.home-manager.sharedModules ++ [
       host.home-manager.users.${username}
       {
@@ -45,6 +46,9 @@ assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs
 assert cfg.programs.neovim.withRuby && cfg.programs.neovim.withPython3;
 assert !cfg.programs.vim.enable;
 assert cfg.home.activation ? lazyvimPlugins;
+assert cfg.programs.rex.package == null;
+assert builtins.elem "/Users/${username}/.config/rex/ssh_config" cfg.programs.ssh.includes;
+assert pkgs.lib.hasInfix "/opt/homebrew/bin/rex" rexActivation.data;
 assert builtins.elem "linkGeneration" rexActivation.after;
 assert pkgs.lib.hasInfix "--autostart=false server status" rexActivation.data;
 assert pkgs.lib.hasInfix "--autostart=false config reload" rexActivation.data;

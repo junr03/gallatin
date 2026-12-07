@@ -1,0 +1,33 @@
+{
+  "blacktail": {
+    "system": "aarch64-darwin",
+    "profiles": [
+      "personal",
+      "work",
+      "runner"
+    ],
+    "privateFiles": [
+      "default.nix"
+    ]
+  },
+  "electricpeak": {
+    "system": "x86_64-linux",
+    "profiles": [
+      "server"
+    ],
+    "privateFiles": [
+      "settings.nix",
+      "configuration.nix"
+    ]
+  },
+  "hyalite": {
+    "system": "x86_64-linux",
+    "profiles": [
+      "ubuntu"
+    ],
+    "privateFiles": [
+      "hosts/ubuntu/home.nix",
+      "system/default.nix"
+    ]
+  }
+}

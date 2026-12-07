@@ -31,7 +31,5 @@
     "vdirsyncer-google-client-secret" = "op://example/example/vdirsyncer-google-client-secret";
     "vdirsyncer-icloud-app-password" = "op://example/example/vdirsyncer-icloud-app-password";
     "vdirsyncer-icloud-username" = "op://example/example/vdirsyncer-icloud-username";
-    "zerotier-network-cidr" = "op://example/example/zerotier-network-cidr";
-    "zerotier-network-id" = "op://example/example/zerotier-network-id";
   };
 }

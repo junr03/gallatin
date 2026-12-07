@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Run discovered language regressions and/or native Nix checks from any directory."""
+import argparse
+import ast
+import os
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run(command):
+    print('+', ' '.join(map(str, command)), flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+EXCLUDED = {'.git', '.agents', '.codex', 'sensitive', 'private-config', 'result', '__pycache__'}
+
+
+def language_tests():
+    """Discover unittest modules and Ruby test files without traversing private trees."""
+    python, ruby = [], []
+    for directory, dirs, files in os.walk(ROOT, followlinks=False):
+        dirs[:] = sorted(name for name in dirs if name not in EXCLUDED and not name.startswith('result-'))
+        for name in sorted(files):
+            path = Path(directory) / name
+            if name.startswith('test_') and name.endswith('.py'):
+                tree = ast.parse(path.read_text(), filename=str(path))
+                if any(isinstance(node, (ast.Import, ast.ImportFrom)) and
+                       (any(alias.name == 'unittest' or alias.name.startswith('unittest.') for alias in node.names)
+                        if isinstance(node, ast.Import) else node.module == 'unittest' or (node.module or '').startswith('unittest.'))
+                       for node in ast.walk(tree)):
+                    python.append(path)
+            elif name.startswith('test_') and name.endswith('.rb'):
+                ruby.append(path)
+    return python, ruby
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--language', action='store_true', help='run discovered Python and Ruby tests')
+    parser.add_argument('--nix', action='store_true', help='build every native Nix check')
+    parser.add_argument('--system', help='Nix system for --nix (defaults to current system)')
+    args = parser.parse_args()
+    language = args.language or not (args.language or args.nix)
+    nix = args.nix or not (args.language or args.nix)
+    if args.system and not nix:
+        parser.error('--system requires Nix checks')
+    failures = []
+    if language:
+        python, ruby = language_tests()
+        for path in python:
+            try:
+                run([sys.executable, '-m', 'unittest', 'discover', '-s', str(path.parent), '-p', path.name])
+            except subprocess.CalledProcessError:
+                failures.append(str(path.relative_to(ROOT)))
+        for path in ruby:
+            try:
+                run(['ruby', str(path)])
+            except subprocess.CalledProcessError:
+                failures.append(str(path.relative_to(ROOT)))
+    if nix:
+        system = args.system or subprocess.check_output(['nix', 'eval', '--impure', '--raw', '--expr', 'builtins.currentSystem'], cwd=ROOT, text=True).strip()
+        names = json.loads(subprocess.check_output(['nix', 'eval', '--no-write-lock-file', '--json', f'.#checks.{system}', '--apply', 'builtins.attrNames'], cwd=ROOT, text=True))
+        if not names:
+            raise ValueError(f'No Nix checks registered for {system}')
+        for name in names:
+            try:
+                run(['nix', 'build', '--no-write-lock-file', '--no-link', '--print-build-logs', f'.#checks.{system}.{name}'])
+            except subprocess.CalledProcessError:
+                failures.append(f'checks.{system}.{name}')
+    if failures:
+        raise ValueError('failed suites: ' + ', '.join(failures))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f'test: {error}', file=sys.stderr)
+        sys.exit(1)

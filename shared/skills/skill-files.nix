@@ -1,4 +1,4 @@
-{ lib, repositories }:
+{ lib, repositories, individual ? { } }:
 let
   findSkills =
     repositoryName: relativePath: directory:
@@ -42,7 +42,8 @@ let
         ]
       );
 
-  skills = lib.concatLists (lib.mapAttrsToList repositorySkills repositories);
+  skills = lib.concatLists (lib.mapAttrsToList repositorySkills repositories)
+    ++ lib.mapAttrsToList (name: source: { inherit name source; }) individual;
   names = map (skill: skill.name) skills;
   duplicates = lib.unique (
     lib.filter (name: builtins.length (lib.filter (candidate: candidate == name) names) > 1) names

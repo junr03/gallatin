@@ -1,70 +1,7 @@
 # Shared Codex configuration
 
-`shared/codex/default.nix` packages the user-owned parts of `~/.codex` that can be shared by
-the Electricpeak and Blacktail configurations.
+Import `shared/codex/home-manager.nix` and set `gallatin.codex.enable = true` to install shared agents, instructions, keybindings, and rules. The module merges `config.shared.toml` into `~/.codex/config.toml` during activation. Set `gallatin.codex.settings` to override shared settings for a host; nested settings merge recursively.
 
-The output contains:
+The merge preserves unrelated TOML values and comments, including project trust settings. It converts a previous Nix store config symlink to an owner-writable regular file, and refuses other symlinks. Managed rules are installed as `rules/gallatin.rules`, leaving locally approved `rules/default.rules` intact. Authentication, histories, sessions, caches, memories, databases, and plugin state remain runtime-owned.
 
-- `AGENTS.md`
-- `agents/`
-- `rules/`
-- `keybindings.json`
-- `config.shared.toml`, a portable fragment for the host's `config.toml`
-
-The package does not include authentication, histories, sessions, caches,
-memories, SQLite databases, plugin caches, project trust entries, desktop
-settings, local executable paths, or OAuth state.
-
-## Home Manager
-
-Use the package from either host configuration and keep the existing Codex
-runtime directory in place. Import Gallatin's separate Home Manager skill module
-to install the pinned Matt Pocock skills from
-[junr03/skills](https://github.com/junr03/skills) under `~/.agents/skills`:
-
-```nix
-let
-  codexConfig = pkgs.callPackage ../shared/codex { };
-in
-{
-  imports = [ ../shared/skills ];
-
-  gallatin.skills.enable = true;
-
-  home.file = {
-    ".codex/AGENTS.md" = {
-      source = "${codexConfig}/AGENTS.md";
-      force = true;
-    };
-    ".codex/agents" = {
-      source = "${codexConfig}/agents";
-      force = true;
-    };
-    ".codex/keybindings.json" = {
-      source = "${codexConfig}/keybindings.json";
-      force = true;
-    };
-    ".codex/rules" = {
-      source = "${codexConfig}/rules";
-      force = true;
-    };
-  };
-}
-```
-
-The `force` settings apply to the listed Codex configuration paths. The skill
-module uses normal Home Manager collision checks. Neither replaces the whole
-`~/.codex` directory or its runtime state.
-
-The six custom skills formerly under `codex/skills/` have been removed. They
-remain recoverable from Git history. `shared/codex/default.nix` no longer exports a `skills/`
-directory, and the packaged agents no longer reference those skills.
-
-If you used the old example, remove its `.codex/skills/<name>` declarations when
-updating. Home Manager retires previously managed links on activation. Unmanaged
-files are left in place. See [the skill module](../skills/README.md) for the
-external source pin and installation behavior.
-
-Merge `config.shared.toml` into each host's `~/.codex/config.toml`. Keep
-project-specific trust, notification, plugin, and local tool settings in the
-host configuration.
+Import `shared/skills` separately to install agent skills; see its [README](../skills/README.md).

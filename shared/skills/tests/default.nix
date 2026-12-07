@@ -1,4 +1,4 @@
-{ lib, pkgs }:
+{ lib, pkgs, home-manager }:
 let
   discover = repositories: import ../skill-files.nix { inherit lib repositories; };
   defaultFiles = discover { fixture.source = ./fixtures; };
@@ -38,6 +38,34 @@ let
     };
   });
   sharedFiles = discover (import ../repositories.nix);
+  mkHome = extra: home-manager.lib.homeManagerConfiguration {
+    inherit pkgs;
+    modules = [
+      ../default.nix
+      {
+        home.username = "skills-test";
+        home.homeDirectory = "/home/skills-test";
+        home.stateVersion = "23.11";
+        gallatin.skills = { enable = true; } // extra;
+      }
+    ];
+  };
+  moduleShared = (mkHome { }).config.home.file;
+  moduleConfigured = (mkHome {
+    repositories.local.source = ./fixtures;
+    individual.materialized = ./fixtures/skills/nested/example;
+  }).config.home.file;
+  moduleDuplicate = builtins.tryEval (builtins.deepSeq (mkHome {
+    repositories.local.source = ./fixtures;
+    individual.example = ./fixtures/skills/nested/example;
+  }).config.home.file true);
+  sharedName = lib.removePrefix ".agents/skills/" (builtins.head (builtins.attrNames moduleShared));
+  moduleSharedDuplicate = builtins.tryEval (builtins.deepSeq (mkHome {
+    individual.${sharedName} = ./fixtures/skills/nested/example;
+  }).config.home.file true);
+  invalid = builtins.tryEval (builtins.deepSeq (mkHome {
+    individual.".." = ./fixtures/skills/nested/example;
+  }).activationPackage.drvPath true);
   codexConfig = pkgs.callPackage ../../codex { };
 in
 assert
@@ -55,6 +83,13 @@ assert builtins.attrNames customFiles == [ ".agents/skills/fixture" ];
 assert missingFiles == { };
 assert !duplicateFiles.success;
 assert !repeatedFiles.success;
+assert moduleShared != { };
+assert lib.all (name: builtins.hasAttr name moduleConfigured) (builtins.attrNames moduleShared);
+assert moduleConfigured ? ".agents/skills/example";
+assert moduleConfigured ? ".agents/skills/materialized";
+assert !moduleDuplicate.success;
+assert !moduleSharedDuplicate.success;
+assert !invalid.success;
 assert sharedFiles != { };
 assert lib.all (file: builtins.pathExists (file.source + "/SKILL.md")) (
   builtins.attrValues sharedFiles

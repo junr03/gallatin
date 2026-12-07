@@ -7,49 +7,29 @@ inputs@{
     }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; };
+      pkgs = import nixpkgs { inherit system; overlays = [ inputs.codex-cli-nix.overlays.default ]; };
       privateRoot = ../sensitive/electricpeak;
-      hasPrivate = builtins.pathExists (privateRoot + "/settings.nix");
+      private = import ../lib/private-family.nix { lib = nixpkgs.lib; } { family = "electricpeak"; root = privateRoot; };
+      hasPrivate = private.available;
       settings = requirePrivate: if requirePrivate then import (privateRoot + "/settings.nix") else import ./examples/settings.nix;
       lib = pkgs.lib;
-      # Upstream constructs a private package set inside its module. Supply the
-      # patched binary there without building a Linux source tree during evaluation.
-      upstreamModule = builtins.readFile (opnix + "/nix/module.nix");
-      upstreamPackage = "import ./package.nix {pkgs = final;}";
-      opnixModule = assert lib.hasInfix upstreamPackage upstreamModule;
-        import (builtins.toFile "electricpeak-opnix-module.nix" (builtins.replaceStrings
-          [ upstreamPackage ] [ "config._module.args.electricpeakOpnix" ] upstreamModule));
-      opnixPackage = (import (opnix + "/nix/package.nix") { inherit pkgs; }).overrideAttrs (old: {
-        patches = (old.patches or []) ++ [ ./modules/onepassword-secrets/opnix-client-lifetime.patch ];
-        checkPhase = ''
-          runHook preCheck
-          go test ./...
-          runHook postCheck
-        '';
-      });
-      servicePackages =
-        inputs.electricpeak-services.lib.mkRawbackupPackages { inherit pkgs; }
-        // inputs.electricpeak-services.lib.mkStatusPackages { inherit pkgs; };
-      zerotierPkgs = import inputs."nixpkgs-zerotier" {
-        inherit system;
-        config.allowUnfreePredicate = pkg:
-          builtins.elem (lib.getName pkg) [
-            "zerotierone"
-          ];
-      };
+      familyPackages = import ./packages { inherit inputs pkgs; };
       makeNixosConfiguration = requirePrivateSystemConfiguration:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit self zerotierPkgs requirePrivateSystemConfiguration;
+            inherit self requirePrivateSystemConfiguration;
             electricpeakSettings = settings requirePrivateSystemConfiguration;
             electricpeakServices = inputs.electricpeak-services;
             gallatin = self.outPath;
           };
           modules = [
             ./configuration.nix
-            opnixModule
-            { _module.args.electricpeakOpnix = opnixPackage; }
+            familyPackages.opnixModule
+            {
+              _module.args.electricpeakOpnix = familyPackages.opnix;
+              nixpkgs.overlays = [ inputs.codex-cli-nix.overlays.default ];
+            }
             home-manager.nixosModules.home-manager
             {
               home-manager.useGlobalPkgs = true;
@@ -61,9 +41,11 @@ inputs@{
                     ./users/person/default.nix
                     inputs.rex.homeManagerModules.default
                     ../shared/skills
+                    ../shared/codex/home-manager.nix
                     ../shared/neovim/home-manager.nix
                     ../shared/zsh/home-manager.nix
                   ];
+                  gallatin.codex.enable = true;
                   gallatin.skills.enable = true;
                   gallatin.neovim.enable = true;
                   gallatin.zsh.enable = true;
@@ -71,8 +53,6 @@ inputs@{
                 github-actions = ./users/github-actions/default.nix;
               };
 
-              # Optionally, use home-manager.extraSpecialArgs to pass
-              # arguments to home.nix
             }
           ];
         };
@@ -87,9 +67,9 @@ inputs@{
       };
 
       packages.${system} = {
-        codex = inputs.codex-cli-nix.packages.${system}.default;
-        opnix = opnixPackage;
-        inherit (servicePackages) rawbackup-status-collector electricpeak-status-collector;
+        electricpeak-opnix = familyPackages.opnix;
+        electricpeak-rawbackup-status-collector = familyPackages.rawbackup-status-collector;
+        inherit (familyPackages) electricpeak-status-collector;
       };
 
       lib = {
@@ -98,11 +78,11 @@ inputs@{
       };
 
       checks.${system} = {
-        postgres-mcp = import ./modules/postgres-mcp/tests.nix {
+        electricpeak-postgres-mcp = import ./modules/postgres-mcp/tests.nix {
           inherit lib pkgs;
           configuration = self.nixosConfigurations.electricpeak-public;
         };
-        rawbackup-status-collector = servicePackages.rawbackup-status-collector;
+        electricpeak-rawbackup-status-collector = familyPackages.rawbackup-status-collector;
         # Build the actual host integration, including configured workflow packages.
         electricpeak-public = (self.nixosConfigurations.electricpeak-public.extendModules {
           modules = [{
@@ -117,15 +97,5 @@ inputs@{
             };
           }];
         }).config.system.build.toplevel;
-      };
-      devShells.${system} = {
-        public = pkgs.mkShell {
-          packages = with pkgs; [
-            actionlint
-            gitleaks
-            python3
-            shellcheck
-          ];
-        };
       };
     }

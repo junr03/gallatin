@@ -108,11 +108,9 @@ in
     }];
 
     home-manager.users = lib.genAttrs localUsers (user: {
-      programs.codex = {
+      imports = [ ../../../shared/codex/home-manager.nix ];
+      gallatin.codex = {
         enable = true;
-        # Installed centrally by modules/packages.nix; retain unrelated app settings.
-        package = null;
-        mutableSettings = true;
         settings.mcp_servers = lib.mapAttrs server (lib.filterAttrs (_: instance: instance.user == user) cfg.instances);
       };
     });

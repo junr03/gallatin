@@ -33,19 +33,15 @@ let
   ];
 in
 {
-  options.electricpeak.unfreePackages = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
-    default = [ ];
-    description = "Names of unfree packages that may be built and installed.";
-  };
+  imports = [
+    ../../shared/packages/unfree.nix
+    (lib.mkAliasOptionModule [ "electricpeak" "unfreePackages" ] [ "gallatin" "unfreePackages" ])
+  ];
 
   config = {
-    electricpeak.unfreePackages = map (entry: lib.getName entry.name) (
+    gallatin.unfreePackages = map (entry: lib.getName entry.name) (
       lib.filter (entry: entry.unfree or false) entries
     );
-
-    nixpkgs.config.allowUnfreePredicate =
-      pkg: builtins.elem (lib.getName pkg) config.electricpeak.unfreePackages;
 
     environment.systemPackages = map (entry: entry.name) entries ++ import ../../shared/base-packages { inherit pkgs; };
   };

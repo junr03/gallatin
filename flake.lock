@@ -165,11 +165,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796053808,
-        "narHash": "sha256-cb1BoNX97R4g4KGMe7fVcaJR//QO5OG5+QFdMn0JpVw=",
+        "lastModified": 1796671912,
+        "narHash": "sha256-bqa+u5anHzYdGbRGb9xjmZAG7W6Y2e+wSjj7NTF/hR0=",
         "owner": "junr03",
         "repo": "electricpeak-services",
-        "rev": "55382a6bff0a276578f2c16b18a52d5dc6c8a3f6",
+        "rev": "68baef70b1b931582c7c6e5a4b8c32da0fb81a08",
         "type": "github"
       },
       "original": {
@@ -516,22 +516,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-zerotier": {
-      "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1795234589,
@@ -699,7 +683,6 @@
         "homebrew-plaid-cli": "homebrew-plaid-cli",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs_3",
-        "nixpkgs-zerotier": "nixpkgs-zerotier",
         "opnix": "opnix",
         "rex": "rex",
         "rex-snapshot": "rex-snapshot",

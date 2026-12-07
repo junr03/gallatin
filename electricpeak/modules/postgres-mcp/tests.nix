@@ -22,7 +22,7 @@ let
       systemd.services.docker-fixture-db.serviceConfig.ExecStart = "/bin/true";
     }];
   }).config;
-  codex = fixture.home-manager.users.example.programs.codex;
+  codex = fixture.home-manager.users.example.gallatin.codex;
   secrets = fixture.services.onepassword-secrets.secrets;
   duplicate = (configuration.extendModules {
     modules = [{

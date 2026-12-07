@@ -6,6 +6,18 @@
 }:
 let
   files = home.config.home.file;
+  legacyShell = (home.extendModules {
+    modules = [{
+      programs.ssh.matchBlocks."github.com" = {
+        hostname = "github.com";
+        user = "git";
+        identityFile = "/home/example/.ssh/host-key";
+        identitiesOnly = true;
+      };
+      home.file.".tmux.conf".text = "host-owned tmux config\n";
+      programs.tmux.extraConfig = "set -g status-left host";
+    }];
+  }).config;
   toml = pkgs.formats.toml { };
   sharedCodexSettings = builtins.fromTOML (builtins.readFile "${gallatin}/shared/codex/config.shared.toml");
   generatedConfig =
@@ -19,7 +31,7 @@ let
 in
 assert !(builtins.hasAttr ".codex/config.toml" files);
 assert builtins.hasAttr ".codex/AGENTS.md" files;
-assert builtins.hasAttr "hyaliteCodexConfig" home.config.home.activation;
+assert builtins.hasAttr "mergeCodexConfig" home.config.home.activation;
 assert builtins.hasAttr "nvim" home.config.xdg.configFile;
 assert home.config.targets.genericLinux.enable;
 assert home.config.systemd.user.startServices == false;
@@ -31,12 +43,15 @@ assert
 assert
   home.config.xdg.configFile."systemd/user/rex.service.d/extra-listen.conf".text
   == "# Listener configuration is managed in rex.service by Hyalite.\n";
+assert legacyShell.programs.ssh.settings."github.com".data.IdentityFile == [ "/home/example/.ssh/host-key" ];
+assert legacyShell.home.file.".tmux.conf".text == "host-owned tmux config\n";
+assert legacyShell.programs.tmux.extraConfig == "set -g status-left host";
 assert files.".tmux.conf".text == "source-file ~/.config/tmux/tmux.conf\n";
 pkgs.runCommand "hyalite-adapter-checks"
   {
     nativeBuildInputs = [ pythonWithTomlkit ];
     inherit codexConfig overrideConfig;
-    codexConfigMerge = ../modules/codex-config-merge.py;
+    codexConfigMerge = "${gallatin}/shared/codex/merge-config.py";
   }
   ''
     python3 - <<'PY'

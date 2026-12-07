@@ -72,7 +72,10 @@ in
 
   home-manager = {
     backupFileExtension = hostProfile.homeManager.backupFileExtension;
-    extraSpecialArgs = { inherit rex; };
+    extraSpecialArgs = {
+      inherit rex;
+      rexExecutable = "${config.homebrew.prefix}/bin/rex";
+    };
     useGlobalPkgs = true;
     # Install declared npm packages in the user's prefix during Home Manager activation.
     sharedModules = [
@@ -120,17 +123,25 @@ in
           ../../shared/neovim/home-manager.nix
           # Shared shell prompt configuration from Gallatin.
           ../../shared/zsh/home-manager.nix
-          # Rex package installation and local configuration.
+          ../../shared/git/home-manager.nix
+          ../../shared/ssh/home-manager.nix
+          ../../shared/tmux/home-manager.nix
+          # Rex cask configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
           # Link Gallatin's shared skills and any additional Blacktail skill sources.
-          ./skills.nix
+          ../../shared/skills
           # Install Gallatin's shared Codex configuration and supporting files.
-          ./codex.nix
+          ../../shared/codex/home-manager.nix
         ];
 
+        gallatin.codex.enable = true;
+        gallatin.skills.enable = true;
         gallatin.neovim.enable = true;
         gallatin.zsh.enable = true;
+        gallatin.git.enable = true;
+        gallatin.ssh.enable = true;
+        gallatin.tmux.enable = true;
 
         # Feed profile-selected npm specs into the activation installer above.
         blacktail.npm.packages = import ./npm.nix {
@@ -236,12 +247,10 @@ in
                 name = hostProfile.git.name;
                 email = hostProfile.git.email;
               };
-              init.defaultBranch = "main";
               core = {
                 editor = "nvim";
                 autocrlf = "input";
               };
-              pull.rebase = true;
               rebase.autoStash = true;
             };
           };
@@ -251,14 +260,8 @@ in
 
             settings = {
               "*" = {
-                ForwardAgent = false;
-                AddKeysToAgent = "no";
-                Compression = false;
                 IdentityAgent = ''"${userHome}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"'';
-                ServerAliveInterval = 0;
-                ServerAliveCountMax = 3;
                 HashKnownHosts = true;
-                UserKnownHostsFile = "~/.ssh/known_hosts";
               };
             }
             // lib.mapAttrs' (
@@ -312,9 +315,6 @@ in
             extraConfig = ''
               # Remove Vim mode delays
               set -g focus-events on
-
-              # Enable full mouse support
-              set -g mouse on
 
               # -----------------------------------------------------------------------------
               # Key bindings

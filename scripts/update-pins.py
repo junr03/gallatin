@@ -33,6 +33,7 @@ def update_runner(source, release):
     print(f'Runner: {version} (GitHub release asset SHA-256 digests)')
 
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
@@ -59,7 +60,6 @@ def main():
         'shared/neovim/lazy-lock.json (plugin revisions; update with LazyVim and validate)',
         'blacktail/Casks/nuphy-io.rb (vendor release and installer checksum)',
         'blacktail/Casks/muse.rb (vendor download strategy; verify the moving release)',
-        'hyalite/packages/default.nix (Codex release and checksum)',
         'electricpeak/packages/plaid-cli.nix (Plaid CLI revision and hash)',
         'electricpeak/users/person/files.nix (pinned source revision and hash)',
         'electricpeak/modules/postgres-mcp/default.nix (image digest)',

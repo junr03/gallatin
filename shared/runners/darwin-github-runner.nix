@@ -12,86 +12,16 @@ let
   runnerPackage = pkgs.callPackage ./github-actions-runner.nix { };
   getRegistrationToken = import ./github-registration-token.nix { inherit lib pkgs; };
   enabledRunners = filterAttrs (_: runner: runner.enable) cfg;
+  common = import ./common.nix { inherit lib runnerPackage; };
   runnerOptions = { name, ... }: {
-    options = {
-      enable = mkEnableOption "the Gallatin GitHub Actions runner ${name}";
-
-      repository = mkOption {
-        type = types.str;
-        description = "The GitHub repository URL that owns this runner.";
-      };
-
-      runnerName = mkOption {
-        type = types.str;
-        default = name;
-      };
-
-      labels = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-      };
-
-      accessTokenFile = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        description = ''
-          A root-readable GitHub access token file used to request short-lived
-          registration tokens. Fine-grained tokens need repository Administration
-          write permission; classic tokens need the repo scope for private repositories.
-        '';
-      };
-
-      user = mkOption {
-        type = types.str;
-        default = "gallatin-runner-${name}";
-      };
-
-      uid = mkOption {
-        type = types.int;
-        description = "A unique macOS UID for the hidden runner account.";
-      };
-
-      workDirectory = mkOption {
-        type = types.path;
-        default = "/Users/${name}";
-      };
-
-      package = mkOption {
-        type = types.package;
-        default = runnerPackage;
-      };
-
-      preventSleep = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Run caffeinate while this runner is enabled.";
-      };
+    options = common.options name // {
+      user = mkOption { type = types.str; default = "gallatin-runner-${name}"; };
+      uid = mkOption { type = types.int; description = "A unique macOS UID for the hidden runner account."; };
+      workDirectory = mkOption { type = types.path; default = "/Users/${name}"; };
+      preventSleep = mkOption { type = types.bool; default = false; description = "Run caffeinate while this runner is enabled."; };
     };
   };
-
-  runnerConfig =
-    runner:
-    escapeShellArgs (
-      [
-        "./config.sh"
-        "--unattended"
-        "--url"
-        runner.repository
-        "--name"
-        runner.runnerName
-      ]
-      ++ optionals (runner.labels != [ ]) [
-        "--labels"
-        (concatStringsSep "," runner.labels)
-      ]
-      ++ [
-        "--work"
-        "_work"
-      ]
-    );
-
-  serviceName = name: "gallatin-github-runner-${name}";
-  bootstrapName = name: "${serviceName name}-bootstrap";
+  inherit (common) runnerConfig serviceName bootstrapName;
   tokenPath = runner: "${runner.workDirectory}/.gallatin-registration-token";
 
   runnerPath =
@@ -143,7 +73,7 @@ let
           printf '%s\n' "$token" > "$token_path"
           chown ${escapeShellArg runner.user} "$token_path"
           chmod 600 "$token_path"
-          /usr/bin/su -s /bin/bash -l ${escapeShellArg runner.user} -c ${escapeShellArg registration}
+          /usr/bin/sudo -n -u ${escapeShellArg runner.user} -H /bin/bash -lc ${escapeShellArg registration}
         )
       fi
     '';

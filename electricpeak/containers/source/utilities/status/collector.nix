@@ -7,19 +7,14 @@ let
   # reported as "not installed" rather than failing the collector.
   tools =
     [ config.virtualisation.docker.package ]
-    ++ lib.optional config.services.tailscale.enable config.services.tailscale.package
-    ++ lib.optional config.services.zerotierone.enable config.services.zerotierone.package;
+    ++ lib.optional config.services.tailscale.enable config.services.tailscale.package;
 in
 {
-  # The collector reports on ZeroTier when it is enabled, which needs its
-  # unfree package.
-  electricpeak.unfreePackages = lib.optional config.services.zerotierone.enable "zerotierone";
-
   systemd.tmpfiles.rules = [
     "d /var/lib/electricpeak-status 0755 root root - -"
   ];
 
-  # Root is required to read the ZeroTier auth token and the Docker socket.
+  # Root is required to read the Docker socket.
   # The page container only receives the resulting JSON, read-only.
   systemd.services.electricpeak-status = {
     description = "Collect the public-safe server status snapshot";

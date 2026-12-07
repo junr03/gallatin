@@ -41,6 +41,7 @@ select {
     }
     { name = "raycast"; }
     { name = "reader"; }
+    { name = "rex-app"; }
     { name = "saffsanity/sill/sill"; }
     { name = "slack"; }
     { name = "tailscale-app"; }

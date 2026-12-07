@@ -2,7 +2,11 @@ inputs:
 let
   inherit (inputs) nixpkgs home-manager system-manager rex;
   system = "x86_64-linux";
-  pkgs = import nixpkgs { inherit system; };
+  pkgs = import nixpkgs {
+    inherit system;
+    overlays = [ inputs.codex-cli-nix.overlays.default ];
+    config.allowUnfreePredicate = import ../shared/packages/unfree-predicate.nix { lib = nixpkgs.lib; names = [ "rex" ]; };
+  };
   gallatin = inputs.self.outPath;
   hyalitePackages = import ./packages { inherit pkgs rex; };
   mkHome = extraModules: home-manager.lib.homeManagerConfiguration {
@@ -10,11 +14,12 @@ let
     extraSpecialArgs = { inherit gallatin hyalitePackages; };
     modules = [ ./modules ] ++ extraModules;
   };
-  exampleHome = mkHome [ ./tests/home.nix ];
-  overrideHome = mkHome [ ./tests/home.nix { hyalite.codex.settings = { model = "host-model"; features.multi_agent = false; }; } ];
+  exampleHome = mkHome [ ./examples/home.nix ];
+  overrideHome = mkHome [ ./examples/home.nix { hyalite.codex.settings = { model = "host-model"; features.multi_agent = false; }; } ];
   exampleSystem = system-manager.lib.makeSystemConfig { modules = [ ./examples/system.nix ]; };
-  private = ../sensitive/hyalite;
-  hasPrivate = builtins.pathExists private;
+  sensitive = import ../lib/private-family.nix { lib = nixpkgs.lib; } { family = "hyalite"; root = ../. + "/sensitive/hyalite"; };
+  private = sensitive.root;
+  hasPrivate = sensitive.available;
 in
 {
   homeConfigurations = { hyalite-example = exampleHome; } // nixpkgs.lib.optionalAttrs hasPrivate {
@@ -23,7 +28,15 @@ in
   systemConfigs = { hyalite-example = exampleSystem; } // nixpkgs.lib.optionalAttrs hasPrivate {
     hyalite = system-manager.lib.makeSystemConfig { modules = [ (private + "/system/default.nix") ]; };
   };
-  homeManagerModules.hyalite = import ./modules;
+  homeManagerModules.hyalite = { pkgs, ... }: {
+    imports = [ ./modules ];
+    _module.args = {
+      inherit gallatin;
+      hyalitePackages = (import ./packages { inherit pkgs rex; }) // {
+        codex = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.codex;
+      };
+    };
+  };
   packages.${system} = {
     hyalite-example-home = exampleHome.activationPackage;
     hyalite-example-system = exampleSystem;
@@ -32,6 +45,15 @@ in
     hyalite-home = exampleHome.activationPackage;
     hyalite-system = exampleSystem;
     hyalite-binaries = pkgs.callPackage ./tests/binaries.nix { inherit hyalitePackages; };
+    hyalite-export =
+      let
+        exported = home-manager.lib.homeManagerConfiguration {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = [ inputs.self.homeManagerModules.hyalite ./examples/home.nix ];
+        };
+      in
+      assert builtins.elem (toString inputs.self.packages.${system}.codex) (map toString exported.config.home.packages);
+      exported.activationPackage;
     hyalite-adapters = pkgs.callPackage ./tests { home = exampleHome; inherit gallatin overrideHome; };
   };
 }

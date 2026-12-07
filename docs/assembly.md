@@ -37,3 +37,22 @@ build or activate any configuration. For paired changes, validate the candidate
 pair in trusted infrastructure; merge the private change first, update the
 public pin to the resulting commit, and validate that final pair again before
 merging public changes.
+
+## Private family contracts
+
+`family-contracts.json` records supported systems, profiles, and required private
+files. A private family may be absent. If its directory is present, assembly
+validates the complete contract from the committed public manifest before
+publishing the pair; a partial family fails with missing paths, without exposing
+file contents. The root flake applies the same availability rule:
+
+| Family | Required files under `sensitive/` |
+|---|---|
+| Blacktail | `blacktail/default.nix` |
+| Electricpeak | `electricpeak/settings.nix`, `electricpeak/configuration.nix` |
+| Hyalite | `hyalite/hosts/ubuntu/home.nix`, `hyalite/system/default.nix` |
+
+Public examples are always available independently of private families. The
+contract checks file presence; it does not establish that private imports or
+settings remain compatible. Build and test the exact committed pair in trusted
+infrastructure, including native macOS checks for Blacktail, before deployment.
