@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -44,8 +43,6 @@ in
   };
   programs.mise.enable = true;
   programs.gh = {
-    enable = true;
-    extensions = [ pkgs.gh-dash ];
     gitCredentialHelper.enable = true;
   };
   home.file.".tmux.conf".text = lib.mkDefault "source-file ~/.config/tmux/tmux.conf\n";

@@ -11,7 +11,10 @@ let
 in
 {
 
-  imports = [ ../../../shared/ssh/home-manager.nix ];
+  imports = [
+    ../../../shared/gh/home-manager.nix
+    ../../../shared/ssh/home-manager.nix
+  ];
   gallatin.ssh.enable = true;
 
   # Home Manager needs a bit of information about you and the
@@ -35,11 +38,6 @@ in
   programs.home-manager.enable = true;
 
   programs = {
-    gh = {
-      enable = true;
-      extensions = [ pkgs.gh-dash ];
-    };
-
     git = {
       enable = true;
       settings.user = {

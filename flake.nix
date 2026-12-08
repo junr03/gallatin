@@ -82,6 +82,7 @@
         overlays.default = inputs.codex-cli-nix.overlays.default;
         homeManagerModules = {
           codex = import ./shared/codex/home-manager.nix;
+          gh = import ./shared/gh/home-manager.nix;
           skills = import ./shared/skills;
           neovim = import ./shared/neovim/home-manager.nix;
           zsh = import ./shared/zsh/home-manager.nix;

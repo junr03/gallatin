@@ -7,6 +7,7 @@
   imports = [
     (lib.mkAliasOptionModule [ "hyalite" "codex" "settings" ] [ "gallatin" "codex" "settings" ])
     ../../shared/codex/home-manager.nix
+    ../../shared/gh/home-manager.nix
     ./shell.nix
     ./pkgs.nix
     ./user-services.nix

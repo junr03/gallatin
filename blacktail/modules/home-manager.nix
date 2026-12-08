@@ -123,6 +123,7 @@ in
           ../../shared/neovim/home-manager.nix
           # Shared shell prompt configuration from Gallatin.
           ../../shared/zsh/home-manager.nix
+          ../../shared/gh/home-manager.nix
           ../../shared/git/home-manager.nix
           ../../shared/ssh/home-manager.nix
           ../../shared/tmux/home-manager.nix
@@ -172,8 +173,6 @@ in
         };
         programs = {
           gh = {
-            enable = true;
-            extensions = [ pkgs.gh-dash ];
             gitCredentialHelper.enable = false;
           };
           zsh = {
