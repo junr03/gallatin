@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -18,7 +17,11 @@ let
   '';
 in
 {
-  imports = [ ../../shared/git/home-manager.nix ../../shared/ssh/home-manager.nix ../../shared/tmux/home-manager.nix ];
+  imports = [
+    ../../shared/git/home-manager.nix
+    ../../shared/ssh/home-manager.nix
+    ../../shared/tmux/home-manager.nix
+  ];
   gallatin.git.enable = true;
   gallatin.ssh.enable = true;
   gallatin.tmux.enable = true;
@@ -40,7 +43,6 @@ in
   };
   programs.mise.enable = true;
   programs.gh = {
-    enable = true;
     gitCredentialHelper.enable = true;
   };
   home.file.".tmux.conf".text = lib.mkDefault "source-file ~/.config/tmux/tmux.conf\n";
