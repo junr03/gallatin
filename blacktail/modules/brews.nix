@@ -25,6 +25,7 @@ select {
       name = "libpq";
       profiles = [ "work" ];
     }
+    { name = "macmon"; }
     { name = "plaid/plaid-cli/plaid"; }
     { name = "watch"; }
     { name = "worktrunk"; }
