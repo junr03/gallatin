@@ -17,6 +17,9 @@ in
   ];
   gallatin.ssh.enable = true;
 
+  # Keep the existing GitHub CLI preferences writable and owned by the user.
+  xdg.configFile."gh/config.yml".enable = false;
+
   # Home Manager needs a bit of information about you and the
   # paths it should manage.
   home.username = "${user}";

@@ -78,6 +78,10 @@ inputs@{
       };
 
       checks.${system} = {
+        electricpeak-gh = import ./users/person/gh-test.nix {
+          inherit pkgs;
+          configuration = self.nixosConfigurations.electricpeak-public;
+        };
         electricpeak-postgres-mcp = import ./modules/postgres-mcp/tests.nix {
           inherit lib pkgs;
           configuration = self.nixosConfigurations.electricpeak-public;
