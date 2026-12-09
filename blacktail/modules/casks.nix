@@ -33,6 +33,7 @@ select {
     { name = "microsoft-teams"; }
     { name = "monitorcontrol"; }
     { name = "notion"; }
+    { name = "notion-cli"; }
     { name = "notion-calendar"; }
     { name = "obsidian"; }
     {
