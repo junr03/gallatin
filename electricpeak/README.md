@@ -16,3 +16,18 @@ Rex snapshot and OpNix compatibility patch; see
 [source revisions](../docs/source-revisions.md). Use the root
 [commands](../docs/commands.md), [operations guide](../docs/operations.md), and
 [conventions](../docs/conventions.md) for testing and activation.
+
+## Container operations
+
+Run `electricpeak-containers` in an Electricpeak SSH session. In LazyDocker,
+press `b` in the Containers panel and choose **Open systemd units**. Use `isd`
+to search for the exact unit, such as `docker-grafana.service`, and press
+`Ctrl+O` for lifecycle actions. Installed units are visible even when their
+containers have been removed. Network and volume helpers appear in `isd` too.
+
+For a visible container, press `c` for unit status, journal, stop, restart, or
+**Pull configured image and restart**. The pull action uses the configured
+image reference and restarts the unit only if it is still active after a
+successful pull. For a digest pin, update the Compose source and deploy it.
+Use the systemd actions for managed services. LazyDocker's built-in Docker
+actions bypass the units and their dependencies.
