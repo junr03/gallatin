@@ -26,6 +26,7 @@ select {
     }
     { name = "google-drive"; }
     { name = "greycard"; }
+    { name = "inkdrop"; }
     { name = "insta360-link-controller"; }
     { name = "junr03/homebrew-blacktail/muse"; }
     { name = "junr03/homebrew-blacktail/nuphy-io"; }
