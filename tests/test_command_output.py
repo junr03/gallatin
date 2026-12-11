@@ -80,6 +80,22 @@ class CommandOutputTest(unittest.TestCase):
             log = next(Path(root).rglob('*.log')).read_text()
             self.assertNotIn('xxxxxxxx', log + result.stdout + result.stderr)
 
+    def test_detach_moves_output_to_the_run_log_before_service_restart(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
+            report = output.Reporter()
+            try:
+                with patch.object(output.signal, 'signal') as set_signal, \
+                        patch.object(output.os, 'setsid') as setsid, \
+                        patch.object(output.os, 'dup2') as dup2:
+                    report.detach()
+                set_signal.assert_called_once_with(output.signal.SIGHUP, output.signal.SIG_IGN)
+                setsid.assert_called_once_with()
+                calls = [call.args for call in dup2.call_args_list]
+                self.assertEqual(calls[:2], [(report.log.fileno(), 1), (report.log.fileno(), 2)])
+                self.assertEqual([target for _, target in calls], [1, 2, 0])
+            finally:
+                report.close()
+
 
 if __name__ == '__main__':
     unittest.main()

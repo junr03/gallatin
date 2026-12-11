@@ -70,6 +70,7 @@ restarts Rex.
 
 Hyalite reloads the user service manager, starts the keepalive timer and Rex
 socket, restarts Rex, and verifies both services as part of `switch` and
-`rollback`. Run these commands from a separate session outside Rex because the
-restart disconnects Rex sessions. See [operations.md](operations.md) for
-activation checks and application-data recovery.
+`rollback`. When invoked from Rex, Gallatin continues activation in a transient
+user scope while Rex restarts. The Rex PTY disconnects; the operation log and
+final status remain available after reconnecting. See [operations.md](operations.md)
+for activation checks and application-data recovery.

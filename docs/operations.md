@@ -34,7 +34,9 @@ no recorded generation, review the first-adoption recovery procedure and pass
 
 Check login, shell, packages, editor, secrets, network access and required
 services. Check the active generations. Hyalite switch and rollback commands
-restart Rex and verify its socket and service before they finish.
+restart Rex and verify its socket and service before they finish. When run from
+Rex, activation continues in a transient user scope so it survives the Rex
+restart; verify the final status and services after reconnecting.
 
 On Electricpeak, check container health, service logs, storage mounts, secret
 refresh, remote management and dependent workflows. Verify a separate
