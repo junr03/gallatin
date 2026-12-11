@@ -32,7 +32,7 @@ def target(selection):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['setup', 'check', 'build', 'update', 'switch', 'rollback', 'handoff', 'acknowledge-recovery'])
+    parser.add_argument('action', choices=['setup', 'check', 'build', 'update', 'switch', 'rollback', 'acknowledge-recovery'])
     parser.add_argument('--family', choices=PROFILES)
     parser.add_argument('--profile')
     parser.add_argument('--host', help='Blacktail computer name')
@@ -75,7 +75,7 @@ def main():
             os.replace(temp_path, path)
             print(f'Saved selection to {path}')
             return 0
-        if args.action in ('switch', 'rollback', 'handoff', 'acknowledge-recovery') and selection.get('example'):
+        if args.action in ('switch', 'rollback', 'acknowledge-recovery') and selection.get('example'):
             raise ValueError('public examples cannot be activated')
         if args.dry_run:
             if args.action in ('build', 'switch'):
@@ -83,6 +83,9 @@ def main():
             else:
                 print(args.action, family or '', profile or '')
             return 0
+        if (args.action in ('switch', 'rollback') and family == 'hyalite'
+                and (os.environ.get('REX_BIN_DIR') or os.environ.get('INVOCATION_ID'))):
+            raise ValueError('run the Hyalite switch or rollback from a separate session outside Rex')
         if args.action not in ('update', 'acknowledge-recovery'):
             report = Reporter(args.verbose)
             activation.command_runner = report.run
@@ -92,10 +95,6 @@ def main():
             with activation.operation_lock():
                 activation.acknowledge_recovery(selection)
             print('Recorded manual recovery acknowledgement; verify all services separately.')
-            return 0
-        if args.action == 'handoff':
-            with activation.operation_lock():
-                activation.complete_handoff(selection)
             return 0
         if args.action == 'rollback':
             with activation.operation_lock():

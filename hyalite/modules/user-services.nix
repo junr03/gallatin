@@ -20,8 +20,7 @@ in
   home.packages = [ keepalive ];
   xdg.configFile."systemd/user/rex.service.d/extra-listen.conf".text =
     "# Listener configuration is managed in rex.service by Hyalite.\n";
-  # Home Manager prints service changes but never restarts a live Rex server.
-  # Operators apply the handoff explicitly after reviewing active sessions.
+  # Gallatin starts and verifies user services after activating both profiles.
   systemd.user.startServices = "suggest";
   systemd.user.services.rex = {
     Unit = {

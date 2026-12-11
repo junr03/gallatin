@@ -15,5 +15,5 @@
         }}/bin/gallatin-${action}";
       };
     in
-    nixpkgs.lib.genAttrs [ "setup" "check" "build" "update" "switch" "rollback" "handoff" "acknowledge-recovery" ] app);
+    nixpkgs.lib.genAttrs [ "setup" "check" "build" "update" "switch" "rollback" "acknowledge-recovery" ] app);
 }

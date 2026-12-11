@@ -130,6 +130,14 @@ class CommandsTest(unittest.TestCase):
                       (self.root / 'nix.log').read_text())
         self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
 
+    def test_hyalite_switch_requires_a_session_outside_rex(self):
+        self.env.update({'REX_BIN_DIR': '/example/rex'})
+        result = self.run_command('switch', '--family', 'hyalite', '--profile', 'ubuntu',
+                                  '--source', str(self.root / 'source'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('separate session outside Rex', result.stderr)
+        self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
+
     def test_switch_hides_routine_output_but_reports_activation_failure(self):
         source = self.root / 'source'
         (source / 'scripts').mkdir(parents=True)

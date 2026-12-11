@@ -24,7 +24,7 @@ configuration each and reject those overrides. `--example` and `--production`
 select public examples or private configurations. `--dry-run` prints targets
 without fetching or building.
 
-`check`, `build`, `switch`, `rollback`, and `handoff` show short phase updates.
+`check`, `build`, `switch`, and `rollback` show short phase updates.
 Homebrew, npm, Neovim, Nix diagnostics and command details go to the printed log
 under `$XDG_STATE_HOME/gallatin/logs` (default `~/.local/state/gallatin/logs`).
 Logs are owner-readable only and may contain private configuration details;
@@ -68,8 +68,8 @@ After a failed or interrupted activation, fix the error and rerun
 A switch can run from a Rex PTY and may interrupt that session if NixOS
 restarts Rex.
 
-Hyalite reloads the user service manager and refreshes the keepalive timer. Rex
-is always reported as a pending handoff; from another session, run
-`nix run .#handoff` to start the socket, restart Rex, verify both, and record
-completion. See [operations.md](operations.md) for activation checks and
-application-data recovery.
+Hyalite reloads the user service manager, starts the keepalive timer and Rex
+socket, restarts Rex, and verifies both services as part of `switch` and
+`rollback`. Run these commands from a separate session outside Rex because the
+restart disconnects Rex sessions. See [operations.md](operations.md) for
+activation checks and application-data recovery.

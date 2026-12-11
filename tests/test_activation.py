@@ -21,7 +21,7 @@ class ActivationTest(unittest.TestCase):
                 calls.append((layer, path))
                 if path == '/nix/store/new-user':
                     raise subprocess.CalledProcessError(1, 'activate')
-            with patch.object(activation, 'previous', return_value=before), patch.object(activation, 'activate', side_effect=activate), patch.object(activation, 'handoff'):
+            with patch.object(activation, 'previous', return_value=before), patch.object(activation, 'activate', side_effect=activate), patch.object(activation, 'activate_services'):
                 with self.assertRaises(subprocess.CalledProcessError):
                     activation.switch({'family': 'hyalite', 'profile': 'ubuntu'}, ['/nix/store/new-user', '/nix/store/new-system'])
                 record = json.loads(activation.state_file().read_text())
@@ -80,23 +80,49 @@ class ActivationTest(unittest.TestCase):
                 activation.switch({'family': 'blacktail', 'profile': 'personal'}, ['/nix/store/new'])
             activate.assert_not_called()
 
-    def test_complete_handoff_verifies_service_and_clears_pending(self):
-        selection = {'family': 'hyalite', 'profile': 'ubuntu'}
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}, clear=True):
-            activation.save({'selection': {'family': 'hyalite', 'profile': 'ubuntu', 'host': None, 'username': None}, 'status': 'handoff-pending'})
-            with patch.object(activation, 'execute') as execute:
-                activation.complete_handoff(selection)
-                calls = [call.args[0] for call in execute.call_args_list]
-                self.assertIn(['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'], calls)
-                self.assertIn(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'], calls)
-                self.assertEqual(json.loads(activation.state_file().read_text())['status'], 'complete')
-
-    def test_hyalite_handoff_defers_rex(self):
+    def test_hyalite_service_activation_starts_and_verifies_rex(self):
         with patch.object(activation, 'execute') as execute:
-            activation.handoff('hyalite')
+            activation.activate_services('hyalite')
             commands = [call.args[0] for call in execute.call_args_list]
-            self.assertIn(['systemctl', '--user', 'daemon-reload'], commands)
-            self.assertFalse(any('rex.service' in command for command in commands))
+            self.assertEqual(commands, [
+                ['systemctl', '--user', 'daemon-reload'],
+                ['systemctl', '--user', 'enable', '--now', 'devbox-keepalive.timer'],
+                ['systemctl', '--user', 'enable', '--now', 'rex.socket'],
+                ['systemctl', '--user', 'restart', 'rex.service'],
+                ['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'],
+                ['systemctl', '--user', 'is-active', '--quiet', 'rex.service'],
+            ])
+
+    def test_hyalite_switch_finishes_service_activation(self):
+        selection = {'family': 'hyalite', 'profile': 'ubuntu'}
+        before = {'system': '/nix/store/old-system', 'user': '/nix/store/old-user'}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}):
+            with patch.object(activation, 'previous', return_value=before), \
+                    patch.object(activation, 'activate'), \
+                    patch.object(activation, 'activate_services') as activate_services:
+                activation.switch(selection, ['/nix/store/new-user', '/nix/store/new-system'])
+                activate_services.assert_called_once_with('hyalite')
+            record = json.loads(activation.state_file().read_text())
+            self.assertEqual(record['status'], 'complete')
+            self.assertNotIn('phase', record)
+
+    def test_hyalite_rollback_finishes_service_activation(self):
+        selection = {'family': 'hyalite', 'profile': 'ubuntu'}
+        record = {
+            'selection': {'family': 'hyalite', 'profile': 'ubuntu', 'host': None, 'username': None},
+            'previous': {'system': '/nix/store/old-system', 'user': '/nix/store/old-user'},
+            'completed': ['system', 'user'],
+            'status': 'failed',
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}):
+            activation.save(record)
+            with patch.object(activation, 'activate'), \
+                    patch.object(activation, 'activate_services') as activate_services:
+                activation.rollback(selection)
+                activate_services.assert_called_once_with('hyalite')
+            saved = json.loads(activation.state_file().read_text())
+            self.assertEqual(saved['status'], 'rolled-back')
+            self.assertNotIn('phase', saved)
 
 
 if __name__ == '__main__':
