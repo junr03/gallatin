@@ -31,3 +31,26 @@ image reference and restarts the unit only if it is still active after a
 successful pull. For a digest pin, update the Compose source and deploy it.
 Use the systemd actions for managed services. LazyDocker's built-in Docker
 actions bypass the units and their dependencies.
+
+## Local Notion MCP for Codex
+
+Codex launches the pinned Notion server over stdio on Electricpeak. It needs
+outbound access to Notion. No listening port or background service is required.
+[Upstream no longer maintains the self-hosted server](https://github.com/makenotion/notion-mcp-server),
+so review the bundle and tool list when updating the pin.
+
+1. Create an internal Notion integration with only **Read content** enabled.
+   Connect it to the notes page or its source database in Notion. For a linked
+   view, grant access to the original database.
+2. Store the raw token in a 1Password field readable by Electricpeak's OpNix
+   account. In the private `electricpeak/configuration.nix` module, set
+   `services.notionMcp.credentialReference = "op://example/example/notion-token";`
+   using the actual field reference. Keep the token itself out of Nix and TOML.
+3. After normal host activation, start a fresh Codex process on Electricpeak.
+   Check `codex mcp get notion` and ask Codex to read a shared page by URL.
+   The launcher reads the owner-only token file at startup, so restart the
+   process after token rotation.
+
+To revoke access, disconnect the integration in Notion, remove the private
+setting and activate again. Run `codex mcp remove notion` to clear the entry
+that Home Manager's additive merge preserves, then restart Codex.
