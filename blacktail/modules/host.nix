@@ -108,7 +108,8 @@ in
     enable = true;
 
     customSettings = {
-      sandbox = true;
+      # Some Darwin packages require a derivation-specific sandbox profile.
+      sandbox = "relaxed";
       trusted-users = [
         "root"
         "@admin"
