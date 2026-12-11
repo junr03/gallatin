@@ -93,6 +93,15 @@ class ActivationTest(unittest.TestCase):
                 ['systemctl', '--user', 'is-active', '--quiet', 'rex.service'],
             ])
 
+    def test_hyalite_detaches_before_restarting_rex(self):
+        events = []
+        def execute(command):
+            events.append(command)
+        with patch.object(activation, 'execute', side_effect=execute), \
+                patch.object(activation, 'before_service_restart', side_effect=lambda: events.append('detach')):
+            activation.activate_services('hyalite')
+        self.assertLess(events.index('detach'), events.index(['systemctl', '--user', 'restart', 'rex.service']))
+
     def test_hyalite_switch_finishes_service_activation(self):
         selection = {'family': 'hyalite', 'profile': 'ubuntu'}
         before = {'system': '/nix/store/old-system', 'user': '/nix/store/old-user'}
