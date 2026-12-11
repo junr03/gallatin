@@ -91,6 +91,7 @@ assert !moduleDuplicate.success;
 assert !moduleSharedDuplicate.success;
 assert !invalid.success;
 assert sharedFiles != { };
+assert sharedFiles ? ".agents/skills/tdd";
 assert lib.all (file: builtins.pathExists (file.source + "/SKILL.md")) (
   builtins.attrValues sharedFiles
 );
