@@ -52,6 +52,22 @@ application, plugin, image, and compatibility pin that
 requires manual review and updating. It exits with status 2 while those manual
 updates remain outstanding.
 
+Blacktail uses Nix's relaxed sandbox mode so Darwin packages can request custom
+sandbox profiles. When upgrading from a configuration with `sandbox = true`,
+the current daemon may reject such a package before the new setting can be
+activated. For that first build and switch, use:
+
+```sh
+export NIX_CONFIG='sandbox = relaxed'
+nix run .#build && nix run .#switch
+unset NIX_CONFIG
+```
+
+Run this in a shell without other `NIX_CONFIG` settings, or restore its previous
+value afterward. The user must be trusted by the Nix daemon for the override to
+take effect. Relaxed mode also permits fixed-output derivations to run outside
+the sandbox.
+
 `nix run .#switch` builds every selected layer before recording the current
 system and user generations and activating in system-then-user order. Examples
 cannot be activated. If a previous generation does not exist, review the
