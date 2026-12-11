@@ -46,6 +46,7 @@ in
     ./containers/source/observability/docker-compose.nix
     ./containers/source/torrenting/docker-compose.nix
     ./containers/source/utilities/docker-compose.nix
+    ./containers/source/utilities/inkdrop.nix
   ]
   # The public target must remain public even when this checkout also has the
   # private submodule. Only the production target may import it.

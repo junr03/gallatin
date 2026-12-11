@@ -1,5 +1,17 @@
 # Re-evaluate.
 services:
+  inkdrop-db:
+    # Supply COUCHDB_USER and COUCHDB_PASSWORD through the host runtime file.
+    image: couchdb:3.5.3
+    container_name: inkdrop-db
+    labels:
+      - "compose2nix.settings.autoStart=false"
+    volumes:
+      - inkdrop-data:/opt/couchdb/data
+    networks:
+      - electricpeak
+    restart: unless-stopped
+
   opendashboards:
     # Owned runtime packaging is maintained in electricpeak-services.
     image: &opendashboards-image ghcr.io/junr03/electricpeak-services/opendashboards@sha256:7d86a8335ca08d67d41a7d17f8952d6b17d0fcd55b0f43aa8ae9c2d61750231b
@@ -226,6 +238,8 @@ networks:
     external: true
 
 volumes:
+  inkdrop-data:
+    name: inkdrop-data
   opendashboards-models:
     name: opendashboards-models
   opendashboards-postgres:
