@@ -91,6 +91,8 @@ assert !moduleDuplicate.success;
 assert !moduleSharedDuplicate.success;
 assert !invalid.success;
 assert sharedFiles != { };
+assert sharedFiles ? ".agents/skills/philosopher";
+assert builtins.pathExists (sharedFiles.".agents/skills/philosopher".source + "/okf/core/workflow.md");
 assert lib.all (file: builtins.pathExists (file.source + "/SKILL.md")) (
   builtins.attrValues sharedFiles
 );

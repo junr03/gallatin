@@ -6,4 +6,11 @@
     };
     directories = [ "skills" ];
   };
+  philosopher = {
+    source = builtins.fetchGit {
+      url = "https://github.com/frypan05/philosopher-OKF.git";
+      rev = "cdc752b2c4a93187db08e6e755d46f7350b5f1c2";
+    };
+    directories = [ "." ];
+  };
 }
