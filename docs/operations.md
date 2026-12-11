@@ -33,8 +33,8 @@ no recorded generation, review the first-adoption recovery procedure and pass
 ## Verify activation
 
 Check login, shell, packages, editor, secrets, network access and required
-services. Check the active generations. On Hyalite, complete the Rex handoff
-from a separate session with `nix run .#handoff`.
+services. Check the active generations. Hyalite switch and rollback commands
+restart Rex and verify its socket and service before they finish.
 
 On Electricpeak, check container health, service logs, storage mounts, secret
 refresh, remote management and dependent workflows. Verify a separate
@@ -53,7 +53,7 @@ reconnect through an independent session. Configuration rollback does not
 restore databases, container volumes, plugin state or other mutable application
 data. Recover those from their existing backups and verify consistency before
 reopening access. See [commands.md](commands.md) for first-adoption recovery
-and handoff details.
+and service activation details.
 
 ## Paired changes
 

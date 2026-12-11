@@ -82,11 +82,14 @@ def activate(family, layer, path):
         execute(['sudo', '-H', path + ('/activate' if family == 'blacktail' else '/bin/switch-to-configuration'), *([] if family == 'blacktail' else ['switch'])])
 
 
-def handoff(family):
+def activate_services(family):
     if family == 'hyalite':
         execute(['systemctl', '--user', 'daemon-reload'])
         execute(['systemctl', '--user', 'enable', '--now', 'devbox-keepalive.timer'])
-        print('Rex handoff pending. From another session run nix run .#handoff to start the socket, restart Rex, and verify both.')
+        execute(['systemctl', '--user', 'enable', '--now', 'rex.socket'])
+        execute(['systemctl', '--user', 'restart', 'rex.service'])
+        execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'])
+        execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'])
 
 
 def switch(selection, built, first_activation=False):
@@ -102,7 +105,7 @@ def switch(selection, built, first_activation=False):
             # The system profile can already point at a partially activated generation.
             before = prior['previous']
         elif status not in ('complete', 'rolled-back'):
-            raise ValueError('previous switch or handoff is unresolved; finish handoff or rollback before switching again')
+            raise ValueError('previous switch or rollback is unresolved; recover or rollback before switching again')
     if before is None:
         before = previous(family)
     if any(value is None for value in before.values()) and not first_activation:
@@ -119,14 +122,20 @@ def switch(selection, built, first_activation=False):
             record['completed'].append(layer)
             record.pop('attempted')
             save(record)
-        handoff(family)
-        record['status'] = 'handoff-pending' if family == 'hyalite' else 'complete'
+        record['phase'] = 'services'
+        save(record)
+        activate_services(family)
+        record.pop('phase')
+        record['status'] = 'complete'
         save(record)
     except (OSError, subprocess.CalledProcessError):
         record['status'] = 'failed'
         save(record)
-        print('Activation failed; completed layers:', ', '.join(record['completed']) or 'none',
-              '; attempted layer may have changed.')
+        phase = record.get('phase', 'layer ' + record.get('attempted', 'activation'))
+        detail = (f"attempted {record['attempted']} layer may have changed."
+                  if record.get('attempted') else 'service state may be incomplete.')
+        print(f"Activation failed during {phase}; completed layers: "
+              + (', '.join(record['completed']) or 'none') + '; ' + detail)
         if family == 'electricpeak':
             print('Fix the activation error and rerun nix run .#switch, or run nix run .#rollback to restore the recorded generation.')
         else:
@@ -157,26 +166,16 @@ def rollback(selection):
         record['status'] = 'failed'
         save(record)
         raise RuntimeError('rollback incomplete: ' + ', '.join(failures))
-    handoff(family)
-    record['status'] = 'rollback-handoff-pending' if family == 'hyalite' else 'rolled-back'
+    record['phase'] = 'services'
     save(record)
-
-
-def complete_handoff(selection):
-    if selection['family'] != 'hyalite':
-        raise ValueError('the Rex handoff command applies only to Hyalite')
-    if os.environ.get('REX_BIN_DIR') or os.environ.get('INVOCATION_ID'):
-        raise ValueError('complete handoff from another session')
-    record = json.loads(state_file().read_text())
-    if record['selection'] != {key: selection.get(key) for key in ('family', 'profile', 'host', 'username')}:
-        raise ValueError('saved handoff belongs to a different target')
-    if record['status'] not in ('handoff-pending', 'rollback-handoff-pending'):
-        raise ValueError('no Rex handoff is pending')
-    execute(['systemctl', '--user', 'enable', '--now', 'rex.socket'])
-    execute(['systemctl', '--user', 'restart', 'rex.service'])
-    execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'])
-    execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'])
-    record['status'] = 'rolled-back' if record['status'] == 'rollback-handoff-pending' else 'complete'
+    try:
+        activate_services(family)
+    except (OSError, subprocess.CalledProcessError) as error:
+        record['status'] = 'failed'
+        save(record)
+        raise RuntimeError(f'rollback incomplete: services: {error}') from error
+    record.pop('phase')
+    record['status'] = 'rolled-back'
     save(record)
 
 
