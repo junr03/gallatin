@@ -1,8 +1,9 @@
 # Shared agent skills
 
 Import this Home Manager module on macOS or Linux to install the shared skill
-list under `~/.agents/skills`. The list includes the pinned Matt Pocock skills
-from [junr03/skills](https://github.com/junr03/skills) and
+list under `~/.agents/skills`. It includes pinned sources for
+[junr03/skills](https://github.com/junr03/skills),
+[mattpocock/skills](https://github.com/mattpocock/skills), and
 [Philosopher](https://github.com/frypan05/philosopher-OKF). Gallatin's Codex
 configuration package does not bundle skills:
 
