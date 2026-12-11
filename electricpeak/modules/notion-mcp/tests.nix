@@ -28,6 +28,9 @@ pkgs.runCommand "notion-mcp-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
     [.[] | select(.id == 2) | .result.tools[].name] as $tools |
     ($allowed - $tools == []) and
     (["API-post-search", "API-retrieve-page-markdown", "API-query-data-source"] - $allowed == []) and
-    ($allowed | all(test("^API-(retrieve-|get-|post-search$|query-data-source$)")))
+    (["API-post-page", "API-patch-page", "API-update-page-markdown",
+      "API-patch-block-children", "API-update-a-block"] as $writes |
+      ($writes - $allowed == []) and
+      ($allowed - $writes | all(test("^API-(retrieve-|get-|post-search$|query-data-source$)"))))
   ' responses > "$out"
 ''

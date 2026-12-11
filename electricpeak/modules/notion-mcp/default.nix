@@ -27,7 +27,7 @@ in
   options.services.notionMcp.credentialReference = lib.mkOption {
     type = lib.types.nullOr (lib.types.strMatching "op://.+");
     default = null;
-    description = "1Password field containing a read-only Notion integration token. Set to enable local Codex access.";
+    description = "1Password field containing a Notion integration token with read, insert and update capabilities. Set to enable local Codex access.";
   };
 
   config = lib.mkIf (reference != null) {
@@ -51,6 +51,11 @@ in
         "API-retrieve-a-database"
         "API-retrieve-a-data-source"
         "API-query-data-source"
+        "API-post-page"
+        "API-patch-page"
+        "API-update-page-markdown"
+        "API-patch-block-children"
+        "API-update-a-block"
       ];
     };
   };

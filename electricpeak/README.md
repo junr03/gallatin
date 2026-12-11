@@ -39,7 +39,12 @@ outbound access to Notion. No listening port or background service is required.
 [Upstream no longer maintains the self-hosted server](https://github.com/makenotion/notion-mcp-server),
 so review the bundle and tool list when updating the pin.
 
-1. Create an internal Notion integration with only **Read content** enabled.
+Codex can search and read notes, create pages and database entries, edit page
+properties and Markdown, and append or update blocks. Edits can overwrite
+content or archive pages. Share only content you want Codex to manage.
+
+1. Give the internal Notion integration **Read content**, **Insert content**
+   and **Update content** [capabilities](https://developers.notion.com/reference/capabilities).
    Connect it to the notes page or its source database in Notion. For a linked
    view, grant access to the original database.
 2. Store the raw token in a 1Password field readable by Electricpeak's OpNix
@@ -48,6 +53,8 @@ so review the bundle and tool list when updating the pin.
    using the actual field reference. Keep the token itself out of Nix and TOML.
 3. After normal host activation, start a fresh Codex process on Electricpeak.
    Check `codex mcp get notion` and ask Codex to read a shared page by URL.
+   Verify writes by creating a test page under a shared parent, editing its
+   text and reading the result back.
    The launcher reads the owner-only token file at startup, so restart the
    process after token rotation.
 
