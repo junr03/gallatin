@@ -3,6 +3,9 @@ services:
     image: mcp/notion@sha256:df0d6781d03f37bd5b962c85ae1f288382f31b7108c489473641ffc372f43dc9
     container_name: notion-mcp
     restart: unless-stopped
+    labels:
+      - "compose2nix.systemd.unit.After=opnix-secrets.service"
+      - "compose2nix.systemd.unit.Requires=opnix-secrets.service"
     entrypoint: /bin/sh
     command:
       - -eu

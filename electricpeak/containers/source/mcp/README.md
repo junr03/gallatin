@@ -3,7 +3,10 @@
 Add each service to `docker-compose.yml` on its own network. Regenerate with
 `compose2nix --runtime=docker --project=electricpeak --env_files=../.env`
 (0.3.5) from this directory. Commit the generated file alongside the YAML.
-Keep runtime configuration in Compose and host integration in `default.nix`.
+Keep runtime configuration and systemd dependencies in Compose. The host
+module imports the [Codex client](../../../modules/notion-mcp-client.nix).
+The [OpNix module](../../../modules/onepassword-secrets/default.nix) provisions
+credentials when the container is present.
 
 The public system check imports this group with synthetic secret references.
 To enable it on a host, import `"${gallatin}/electricpeak/containers/source/mcp"`
@@ -29,8 +32,10 @@ client. A client with the bearer can exercise the integration's full access.
 Review image updates and rerun the smoke test before changing the digest.
 
 The `electricpeak-mcp-compose` flake check verifies that the committed module
-matches the Compose source. For an isolated HTTP test, run `./test.sh` with Docker, compose2nix, jq and mcp-proxy
-on PATH. It uses temporary credentials and an ephemeral loopback port. No
+matches the Compose source and checks systemd ordering, credentials and client
+registration. For an isolated HTTP test, run `./test.sh` with Docker,
+compose2nix, jq and mcp-proxy on PATH. It uses temporary credentials and an
+ephemeral loopback port. No
 workspace requests are made.
 
 After activation, check `systemctl is-active docker-notion-mcp`, start a new

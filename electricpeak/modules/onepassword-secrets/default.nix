@@ -1,6 +1,7 @@
 { config, lib, pkgs, electricpeakSettings, ... }:
 
 let
+  hasNotionMcp = config.virtualisation.oci-containers.containers ? notion-mcp;
   mcpInstances = lib.filterAttrs (_: instance: instance.enable) config.services.postgresMcp.instances;
   inherit (import ../postgres-mcp/lib.nix { inherit lib; }) secretName roleService;
   secretDirectory = "/run/onepassword-secrets";
@@ -14,6 +15,7 @@ let
   ]) (lib.attrNames config.security.acme.certs);
   tailscaledDependency = lib.optional config.services.tailscale.enable "tailscaled.service";
   consumerServices = acmeConsumerServices
+    ++ lib.optional hasNotionMcp "docker-notion-mcp"
     ++ lib.optional config.services.substackDigest.enable "docker-substack-digest"
     ++ lib.optional config.services.opendashboards.enable "docker-opendashboards"
     ++ lib.mapAttrsToList (name: _: roleService name) mcpInstances
@@ -196,7 +198,23 @@ in
       };
     };
 
-    secrets = lib.optionalAttrs config.services.substackDigest.enable {
+    secrets = lib.optionalAttrs hasNotionMcp {
+      notionMcpIntegration = {
+        reference = electricpeakSettings.secretReferences."notion-mcp-integration";
+        owner = "root";
+        group = "root";
+        mode = "0400";
+        services = [ "docker-notion-mcp" ];
+      };
+      notionMcpBearer = {
+        reference = electricpeakSettings.secretReferences."notion-mcp-bearer";
+        owner = electricpeakSettings.username;
+        # The container has no capabilities and reads the mounted file as group 0.
+        group = "root";
+        mode = "0440";
+        services = [ "docker-notion-mcp" ];
+      };
+    } // lib.optionalAttrs config.services.substackDigest.enable {
       substackDigestCookies = {
         reference = electricpeakSettings.secretReferences."substack-digest-cookies.json";
         kind = "file";

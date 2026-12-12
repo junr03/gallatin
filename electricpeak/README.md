@@ -35,5 +35,5 @@ actions bypass the units and their dependencies.
 ## MCP containers
 
 The [MCP Compose group](containers/source/mcp/README.md) contains the service
-definitions, generated Nix module and Codex integration. Enable it in Gallatin
-Sensitive and keep production secret references there.
+definitions and generated Nix module. It imports the [Codex client](modules/notion-mcp-client.nix).
+Enable the group in Gallatin Sensitive and keep production secret references there.
