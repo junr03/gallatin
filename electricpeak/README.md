@@ -31,3 +31,9 @@ image reference and restarts the unit only if it is still active after a
 successful pull. For a digest pin, update the Compose source and deploy it.
 Use the systemd actions for managed services. LazyDocker's built-in Docker
 actions bypass the units and their dependencies.
+
+## MCP containers
+
+The [MCP Compose group](containers/source/mcp/README.md) contains the service
+definitions and generated Nix module. It enables the [shared Codex client](../shared/codex/mcp/notion.nix).
+Enable the group in Gallatin Sensitive and keep production secret references there.

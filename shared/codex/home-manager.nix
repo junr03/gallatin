@@ -9,6 +9,8 @@ let
   python = pkgs.python3.withPackages (ps: [ ps.tomlkit ]);
 in
 {
+  imports = [ ./mcp/notion.nix ];
+
   options.gallatin.codex = {
     enable = lib.mkEnableOption "shared Codex configuration";
     settings = lib.mkOption {

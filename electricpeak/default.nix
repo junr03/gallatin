@@ -78,6 +78,10 @@ inputs@{
       };
 
       checks.${system} = {
+        electricpeak-mcp-compose = import ./containers/source/mcp/tests.nix {
+          inherit pkgs;
+          configuration = self.nixosConfigurations.electricpeak-public;
+        };
         electricpeak-postgres-mcp = import ./modules/postgres-mcp/tests.nix {
           inherit lib pkgs;
           configuration = self.nixosConfigurations.electricpeak-public;
@@ -88,6 +92,7 @@ inputs@{
           modules = [{
             # Exercise every custom service even though the sanitized host leaves
             # optional workflows disabled. This check is never activated.
+            imports = [ ./containers/source/mcp ];
             services.substackDigest.enable = true;
             services.opendashboards.enable = true;
             services.photoWorkflow = {

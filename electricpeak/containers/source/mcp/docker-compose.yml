@@ -1,0 +1,30 @@
+services:
+  notion-mcp:
+    image: mcp/notion@sha256:df0d6781d03f37bd5b962c85ae1f288382f31b7108c489473641ffc372f43dc9
+    container_name: notion-mcp
+    restart: unless-stopped
+    labels:
+      - "compose2nix.systemd.unit.After=opnix-secrets.service"
+      - "compose2nix.systemd.unit.Requires=opnix-secrets.service"
+    entrypoint: /bin/sh
+    command:
+      - -eu
+      - -c
+      - |
+        NOTION_TOKEN=$$(cat /run/secrets/integration)
+        AUTH_TOKEN=$$(cat /run/secrets/bearer)
+        test -n "$$NOTION_TOKEN" && test -n "$$AUTH_TOKEN" || exit 1
+        export NOTION_TOKEN AUTH_TOKEN
+        exec notion-mcp-server --transport http --host 0.0.0.0 --port 3000
+    volumes:
+      - /run/onepassword-secrets/notionMcpIntegration:/run/secrets/integration:ro
+      - /run/onepassword-secrets/notionMcpBearer:/run/secrets/bearer:ro
+    ports:
+      - "127.0.0.1:3031:3000"
+    networks: [notion]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+
+networks:
+  notion: {}

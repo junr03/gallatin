@@ -23,6 +23,8 @@
     "internxt-password" = "op://example/example/internxt-password";
     "jellystat-jwt-secret" = "op://example/example/jellystat-jwt-secret";
     "jellystat-postgres-password" = "op://example/example/jellystat-postgres-password";
+    "notion-mcp-bearer" = "op://example/example/notion-mcp-bearer";
+    "notion-mcp-integration" = "op://example/example/notion-mcp-integration";
     "personalAuthorizedKeys" = "op://example/example/personal-authorized-keys.txt";
     "opendashboards-private-destinations.json" = "op://example/example/opendashboards-private-destinations.json";
     "substack-digest-cookies.json" = "op://example/example/substack-digest-cookies.json";
