@@ -4,7 +4,8 @@ Add each service to `docker-compose.yml` on its own network. Regenerate with
 `compose2nix --runtime=docker --project=electricpeak --env_files=../.env`
 (0.3.5) from this directory. Commit the generated file alongside the YAML.
 Keep runtime configuration and systemd dependencies in Compose. The host
-module imports the [Codex client](../../../modules/notion-mcp-client.nix).
+module supplies the loopback URL and bearer file to the
+[shared Codex client](../../../../shared/codex/mcp/notion.nix).
 The [OpNix module](../../../modules/onepassword-secrets/default.nix) provisions
 credentials when the container is present.
 

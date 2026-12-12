@@ -1,12 +1,15 @@
-{ config, ... }:
+{ config, electricpeakSettings, ... }:
 let
   secrets = config.services.onepassword-secrets.secretPaths;
 in
 {
-  imports = [
-    ./docker-compose.nix
-    ../../../modules/notion-mcp-client.nix
-  ];
+  imports = [ ./docker-compose.nix ];
+
+  home-manager.users.${electricpeakSettings.username}.gallatin.codex.mcp.notion = {
+    enable = true;
+    url = "http://127.0.0.1:3031/mcp";
+    tokenFile = secrets.notionMcpBearer;
+  };
 
   assertions = [{
     assertion = let
