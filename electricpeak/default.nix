@@ -88,6 +88,7 @@ inputs@{
           modules = [{
             # Exercise every custom service even though the sanitized host leaves
             # optional workflows disabled. This check is never activated.
+            imports = [ ./containers/source/mcp ];
             services.substackDigest.enable = true;
             services.opendashboards.enable = true;
             services.photoWorkflow = {

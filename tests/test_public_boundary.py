@@ -38,18 +38,6 @@ class PublicBoundaryTests(unittest.TestCase):
         self.add('blacktail/hosts/example.nix', 'private')
         self.assertEqual(self.check(cwd=self.root / 'shared').returncode, 1)
 
-    def test_mcp_compose_tree_is_private_even_in_history(self):
-        self.add('electricpeak/containers/source/utilities/docker-compose.yml', 'services: {}')
-        self.assertEqual(self.check().returncode, 0)
-        self.add('electricpeak/containers/source/mcp/private-service.key', 'private content')
-        staged = self.check()
-        self.git('commit', '-qm', 'fixture')
-        for result in (staged, self.check('--commit', self.git('rev-parse', 'HEAD'))):
-            self.assertEqual(result.returncode, 1)
-            self.assertIn('MCP Compose tree', result.stderr)
-            self.assertNotIn('private-service', result.stderr)
-            self.assertNotIn('private content', result.stderr)
-
     def test_credential_redacted_and_history(self):
         base = self.git('rev-parse', 'HEAD')
         credential = 'ghp_' + 'A' * 30

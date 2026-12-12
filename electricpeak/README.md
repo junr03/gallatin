@@ -34,8 +34,6 @@ actions bypass the units and their dependencies.
 
 ## MCP containers
 
-Keep the MCP Compose group in Gallatin Sensitive under
-`electricpeak/containers/source/mcp/`. The private host configuration imports
-the generated module. Keep service definitions, generated files, client
-settings and operating instructions together there. Use runtime secret files
-for credentials. The public boundary check rejects copies of this tree.
+The [MCP Compose group](containers/source/mcp/README.md) contains the service
+definitions, generated Nix module and Codex integration. Enable it in Gallatin
+Sensitive and keep production secret references there.
