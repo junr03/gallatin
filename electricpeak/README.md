@@ -31,3 +31,11 @@ image reference and restarts the unit only if it is still active after a
 successful pull. For a digest pin, update the Compose source and deploy it.
 Use the systemd actions for managed services. LazyDocker's built-in Docker
 actions bypass the units and their dependencies.
+
+## MCP containers
+
+Keep the MCP Compose group in Gallatin Sensitive under
+`electricpeak/containers/source/mcp/`. The private host configuration imports
+the generated module. Keep service definitions, generated files, client
+settings and operating instructions together there. Use runtime secret files
+for credentials. The public boundary check rejects copies of this tree.

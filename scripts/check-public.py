@@ -272,11 +272,18 @@ def pushed_commits(remote_name: str | None) -> list[str]:
     raise SystemExit(2)
 
 
-def check_revision(revision: str) -> list[str]:
-    entries = revision_entries(revision)
+def check_entries(entries: list[GitEntry]) -> list[str]:
+    # Reject the whole deployment tree before diagnostics can name a service.
+    if any(path.split("/")[:4] == ["electricpeak", "containers", "source", "mcp"]
+           for _, _, path in entries):
+        return ["Electricpeak MCP Compose tree belongs in gallatin-sensitive"]
     violations = path_violations([(mode, path) for mode, _, path in entries])
     violations.extend(content_violations(entries))
     return violations
+
+
+def check_revision(revision: str) -> list[str]:
+    return check_entries(revision_entries(revision))
 
 
 def main() -> int:
@@ -344,9 +351,7 @@ def main() -> int:
         violations = check_revision(revision)
         scope = f"commit {revision}"
     else:
-        entries = indexed_entries()
-        violations = path_violations([(mode, path) for mode, _, path in entries])
-        violations.extend(content_violations(entries))
+        violations = check_entries(indexed_entries())
         scope = "the Git index"
 
     if violations:
