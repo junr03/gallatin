@@ -28,7 +28,8 @@ client. A client with the bearer can exercise the integration's full access.
 [Upstream discontinued maintenance](https://github.com/makenotion/notion-mcp-server).
 Review image updates and rerun the smoke test before changing the digest.
 
-From this directory, run `./test.sh` with Docker, compose2nix, jq and mcp-proxy
+The `electricpeak-mcp-compose` flake check verifies that the committed module
+matches the Compose source. For an isolated HTTP test, run `./test.sh` with Docker, compose2nix, jq and mcp-proxy
 on PATH. It uses temporary credentials and an ephemeral loopback port. No
 workspace requests are made.
 

@@ -78,6 +78,12 @@ inputs@{
       };
 
       checks.${system} = {
+        electricpeak-mcp-compose = pkgs.runCommand "electricpeak-mcp-compose" {
+          nativeBuildInputs = [ pkgs.compose2nix ];
+        } ''
+          bash ${./containers/source}/mcp/test.sh --offline
+          touch "$out"
+        '';
         electricpeak-postgres-mcp = import ./modules/postgres-mcp/tests.nix {
           inherit lib pkgs;
           configuration = self.nixosConfigurations.electricpeak-public;

@@ -12,6 +12,7 @@ cleanup() {
 trap cleanup EXIT
 compose2nix --runtime=docker --project=electricpeak --env_files=../.env --output="$work/generated.nix"
 cmp docker-compose.nix "$work/generated.nix"
+if [[ ${1:-} == --offline ]]; then exit 0; fi
 docker compose config --quiet
 service=$(docker compose config --format json | jq -ce '.services["notion-mcp"]')
 jq -e '.ports[0].host_ip == "127.0.0.1" and (.ports | length == 1) and
