@@ -30,6 +30,19 @@ def target(selection):
     return ['homeConfigurations.hyalite.activationPackage', 'systemConfigs.hyalite']
 
 
+def run_in_user_scope(args):
+    environment = os.environ.copy()
+    environment.pop('REX_BIN_DIR', None)
+    environment.pop('INVOCATION_ID', None)
+    environment['GALLATIN_SYSTEMD_SCOPE'] = '1'
+    command = [
+        'systemd-run', '--user', '--scope', '--quiet',
+        '--unit', f'gallatin-{args.action}-{os.getpid()}.scope', '--',
+        sys.executable, str(Path(__file__).resolve()), *sys.argv[1:],
+    ]
+    return subprocess.run(command, env=environment).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['setup', 'check', 'build', 'update', 'switch', 'rollback', 'acknowledge-recovery'])
@@ -84,11 +97,14 @@ def main():
                 print(args.action, family or '', profile or '')
             return 0
         if (args.action in ('switch', 'rollback') and family == 'hyalite'
+                and not os.environ.get('GALLATIN_SYSTEMD_SCOPE')
                 and (os.environ.get('REX_BIN_DIR') or os.environ.get('INVOCATION_ID'))):
-            raise ValueError('run the Hyalite switch or rollback from a separate session outside Rex')
+            return run_in_user_scope(args)
         if args.action not in ('update', 'acknowledge-recovery'):
             report = Reporter(args.verbose)
             activation.command_runner = report.run
+            if family == 'hyalite' and args.action in ('switch', 'rollback') and os.environ.get('GALLATIN_SYSTEMD_SCOPE'):
+                activation.before_service_restart = report.detach
             print(f'Gallatin {args.action}: {family}/{profile}', flush=True)
             print(f'Log: {report.path}', flush=True)
         if args.action == 'acknowledge-recovery':
@@ -156,6 +172,7 @@ def main():
         return 1
     finally:
         activation.command_runner = None
+        activation.before_service_restart = None
         if report:
             report.close()
 

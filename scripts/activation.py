@@ -9,6 +9,7 @@ import tempfile
 
 
 command_runner = None
+before_service_restart = None
 
 def state_file():
     base = Path(os.environ.get('XDG_STATE_HOME', str(Path.home() / '.local/state')))
@@ -87,6 +88,8 @@ def activate_services(family):
         execute(['systemctl', '--user', 'daemon-reload'])
         execute(['systemctl', '--user', 'enable', '--now', 'devbox-keepalive.timer'])
         execute(['systemctl', '--user', 'enable', '--now', 'rex.socket'])
+        if before_service_restart is not None:
+            before_service_restart()
         execute(['systemctl', '--user', 'restart', 'rex.service'])
         execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'])
         execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'])

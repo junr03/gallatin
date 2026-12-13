@@ -1,10 +1,12 @@
 """Concise phase output with private full logs and visible failure diagnostics."""
 from collections import deque
 import codecs
+import errno
 import os
 from pathlib import Path
 import selectors
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -23,6 +25,21 @@ class Reporter:
 
     def close(self):
         self.log.close()
+
+    def detach(self):
+        """Keep activation alive and log output when Rex restarts its PTY."""
+        sys.stdout.flush()
+        sys.stderr.flush()
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        try:
+            os.setsid()
+        except OSError as error:
+            if error.errno != errno.EPERM:
+                raise
+        os.dup2(self.log.fileno(), sys.stdout.fileno())
+        os.dup2(self.log.fileno(), sys.stderr.fileno())
+        with open(os.devnull, 'r') as stdin:
+            os.dup2(stdin.fileno(), sys.stdin.fileno())
 
     def run(self, command, *, label='Running command', capture_stdout=False):
         print(f'{label}...', flush=True)

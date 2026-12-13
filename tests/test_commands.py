@@ -130,12 +130,27 @@ class CommandsTest(unittest.TestCase):
                       (self.root / 'nix.log').read_text())
         self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
 
-    def test_hyalite_switch_requires_a_session_outside_rex(self):
-        self.env.update({'REX_BIN_DIR': '/example/rex'})
+    def test_hyalite_switch_from_rex_runs_in_a_surviving_user_scope(self):
+        binary = self.root / 'bin'
+        binary.mkdir()
+        systemd_run = binary / 'systemd-run'
+        systemd_run.write_text('#!/usr/bin/env python3\nimport json,os,pathlib,sys\n'
+                               'pathlib.Path(os.environ["SCOPE_LOG"]).write_text(json.dumps({"args": sys.argv[1:], "scope": os.environ.get("GALLATIN_SYSTEMD_SCOPE"), "rex": os.environ.get("REX_BIN_DIR"), "invocation": os.environ.get("INVOCATION_ID")}))\n')
+        systemd_run.chmod(0o755)
+        self.env.update({'PATH': str(binary) + os.pathsep + self.env['PATH'],
+                         'REX_BIN_DIR': '/example/rex', 'INVOCATION_ID': 'example',
+                         'SCOPE_LOG': str(self.root / 'scope.json')})
         result = self.run_command('switch', '--family', 'hyalite', '--profile', 'ubuntu',
                                   '--source', str(self.root / 'source'))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('separate session outside Rex', result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        scope = json.loads((self.root / 'scope.json').read_text())
+        self.assertIn('--user', scope['args'])
+        self.assertIn('--scope', scope['args'])
+        self.assertIn(str(SCRIPT), scope['args'])
+        self.assertIn('switch', scope['args'])
+        self.assertEqual(scope['scope'], '1')
+        self.assertIsNone(scope['rex'])
+        self.assertIsNone(scope['invocation'])
         self.assertFalse((self.root / 'state/gallatin/rollback.json').exists())
 
     def test_switch_hides_routine_output_but_reports_activation_failure(self):
