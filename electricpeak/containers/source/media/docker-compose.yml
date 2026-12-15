@@ -1,18 +1,19 @@
 # This compose file is used to deploy media-related containers on the Electricpeak server.
 services:
-  pyopds:
-    image: ghcr.io/c4software/pyopds-server:5.11.1
-    container_name: pyopds
+  opdshelf:
+    image: koalilla/opds-server:latest@sha256:29a254b1178410128bd59fd16a13ab793a40a5b916e72ae60f7275bd6bb7e6aa
+    container_name: opdshelf
     restart: unless-stopped
     environment:
       - TZ=${TZ}
-      - KOREADER_SYNC_DB_PATH=/config/koreader_sync.db
-      - LIBRARY_SCAN_INTERVAL=300
+      - DATA_DIR=/config
+      - ALLOWED_EXTENSIONS=epub
+      - SCAN_INTERVAL=300
     volumes:
-      - ${DOCKERSTORAGEDIR}/torrents/books:/books:ro
-      - ${DOCKERCONFDIR}/pyopds:/config
+      - ${DOCKERSTORAGEDIR}/torrents/books:/app/books:ro
+      - ${DOCKERCONFDIR}/opdshelf:/config
     ports:
-      - 127.0.0.1:8090:8080
+      - 127.0.0.1:8090:3000
     networks:
       - electricpeak
 
@@ -21,7 +22,7 @@ services:
     container_name: crosspoint-sync
     restart: unless-stopped
     environment:
-      LIBRARY_OPDS_URL: http://pyopds:8080/opds
+      LIBRARY_OPDS_URL: http://opdshelf:3000/
       OPDS_ALLOW_PRIVATE: "true"
       TRUST_PROXY: "true"
     command:
