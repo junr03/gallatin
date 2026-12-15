@@ -12,6 +12,3 @@ CrossPoint Sync uses the native catalog at `http://opdshelf:3000/`.
 For local checks on Electricpeak, open `http://127.0.0.1:8090/admin` for the
 portal or `http://127.0.0.1:8090/` for the feed. Keep these unauthenticated
 endpoints on trusted networks.
-
-Replacing PyOPDS leaves its appdata intact. OPDShelf rebuilds its index from
-the EPUBs and does not import PyOPDS reading history.
