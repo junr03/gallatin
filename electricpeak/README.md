@@ -37,6 +37,21 @@ delivery. To pause until the next activation or restart, run
 `systemctl --user stop morning-brief.timer`. Starting the service manually
 can create or update today's note.
 
+## Project tracking
+
+`project-tracking.timer` runs at 8 AM Pacific on weekdays, one hour after
+the morning brief. It uses the same runner and skips missed runs. Before
+activation, verify that exactly one active project instruction in aiOS
+contains the heading `Scheduled project tracking`, the project authorizes
+the schedule, and the user can read Jira issues and history.
+
+The tracker can update existing Notion pages. It cannot create a missing
+Daily Note through its configured Notion tools. Jira read-only access and
+destination restrictions depend on the agent following the instructions.
+Check `systemctl --user list-timers project-tracking.timer` and
+`systemctl --user show project-tracking.service -p Result -p ExecMainExitTimestamp`.
+A successful run may leave no entry when the workflow calls for silence.
+
 ## Container operations
 
 Run `electricpeak-containers` in an Electricpeak SSH session. In LazyDocker,
