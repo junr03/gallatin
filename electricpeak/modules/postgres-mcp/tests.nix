@@ -41,8 +41,7 @@ let
 in
 assert configuration.config.services.postgresMcp.instances == { };
 assert lib.all (item: item.assertion) fixture.assertions;
-assert lib.attrNames codex.settings.mcp_servers == [ "alpha" "beta" "inactive" "notion" ];
-assert codex.settings.mcp_servers.notion == { url = "https://mcp.notion.com/mcp"; };
+assert lib.attrNames codex.settings.mcp_servers == [ "alpha" "beta" "inactive" ];
 assert codex.settings.mcp_servers.alpha.enabled && codex.settings.mcp_servers.beta.enabled;
 assert !codex.settings.mcp_servers.inactive.enabled;
 assert !(secrets ? postgresMcpInactive);

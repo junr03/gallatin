@@ -17,16 +17,6 @@ Rex snapshot and OpNix compatibility patch; see
 [commands](../docs/commands.md), [operations guide](../docs/operations.md), and
 [conventions](../docs/conventions.md) for testing and activation.
 
-## Notion in Codex
-
-Home Manager registers [Notion's hosted MCP server](https://developers.notion.com/guides/mcp/get-started-with-mcp)
-for the Electricpeak user. After activation, run `codex mcp login notion --no-browser`
-over SSH and follow the OAuth prompts. Keep the callback URL in the login
-terminal. Codex manages the credentials outside Nix.
-
-Run `codex mcp get notion` to check the URL, then open a new Codex session
-and ask it to read a known Notion page to verify access.
-
 ## Container operations
 
 Run `electricpeak-containers` in an Electricpeak SSH session. In LazyDocker,

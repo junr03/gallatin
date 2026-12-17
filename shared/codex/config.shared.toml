@@ -26,3 +26,6 @@ hide_full_access_warning = true
 [memories]
 generate_memories = true
 use_memories = true
+
+[mcp_servers.notion]
+url = "https://mcp.notion.com/mcp"
