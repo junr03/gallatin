@@ -52,6 +52,17 @@ Check `systemctl --user list-timers project-tracking.timer` and
 `systemctl --user show project-tracking.service -p Result -p ExecMainExitTimestamp`.
 A successful run may leave no entry when the workflow calls for silence.
 
+## Weekly family look ahead
+
+`family-look-ahead.timer` runs Sundays at 5 PM Pacific. The Friends & Family
+operating guide in aiOS defines the review. Check Sunday's Daily Note for
+the single Family look ahead section before Notes. No notification is sent.
+
+Check the schedule with `systemctl --user list-timers family-look-ahead.timer`
+and the last run with `systemctl --user show family-look-ahead.service -p Result -p ExecMainExitTimestamp`.
+As with the morning brief, the agent enforces the destination and calendar
+restrictions. Missed runs are skipped.
+
 ## Container operations
 
 Run `electricpeak-containers` in an Electricpeak SSH session. In LazyDocker,

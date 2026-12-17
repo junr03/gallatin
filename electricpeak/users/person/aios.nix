@@ -3,7 +3,7 @@ let
   jobs = {
     morning-brief = {
       description = "Prepare the morning brief in Notion";
-      time = "07:00:00";
+      schedule = "Mon..Fri *-*-* 07:00:00";
       allowCreate = true;
       prompt = ''
         Run only the scheduled morning brief in the linked Open and close a day
@@ -12,7 +12,7 @@ let
     };
     project-tracking = {
       description = "Check for scheduled project updates in Notion";
-      time = "08:00:00";
+      schedule = "Mon..Fri *-*-* 08:00:00";
       allowCreate = false;
       prompt = ''
         Find the single active project instruction containing the heading
@@ -21,6 +21,16 @@ let
         tracking deferral still applies. Jira is read-only. Only update the
         authorized existing Notion destination. A verified no-change result
         also counts as success when the workflow requires no report.
+      '';
+    };
+    family-look-ahead = {
+      description = "Prepare the weekly family look ahead in Notion";
+      schedule = "Sun *-*-* 17:00:00";
+      allowCreate = true;
+      prompt = ''
+        Run only Weekly family look ahead in the active Friends & Family
+        operating guide. Only the matching Sunday Daily Note may be changed.
+        Calendar access is read-only. Do not contact anyone.
       '';
     };
   };
@@ -66,7 +76,7 @@ in
   systemd.user.timers = lib.mapAttrs (_: job: {
     Unit.Description = job.description;
     Timer = {
-      OnCalendar = "Mon..Fri *-*-* ${job.time} America/Los_Angeles";
+      OnCalendar = "${job.schedule} America/Los_Angeles";
       AccuracySec = "1s";
       Persistent = false;
     };
