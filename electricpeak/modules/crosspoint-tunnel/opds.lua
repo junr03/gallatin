@@ -2,9 +2,18 @@
 -- Accept only its own link format for the local read-only OPDShelf catalog.
 local root = "http%3A%2F%2Fopdshelf%3A3000%2F"
 
+local function decode(s)
+  return (s:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
+end
+
 local function catalog_path(path)
+  -- Adding a source also fetches a URL. Keep OPDS settings on the private route.
+  local route = decode(path:match("^[^?]*")):gsub("\\", "/")
+  if not (route .. "/"):find("/opds/", 1, true) then return path end
+  if path == "/opds" then return path end
+
   local id, query = path:match("^(/opds/%d+)(.*)$")
-  if not id then return path end
+  if not id then return nil end
   -- Even the first page must use the fixed origin, regardless of the source
   -- URL saved on the account. CrossPoint still checks ownership and Basic auth.
   if query == "" then return id .. "?u=" .. root end
@@ -17,9 +26,6 @@ local function catalog_path(path)
   end
   local target = query:match("^%?u=([^&]+)$")
   if not target or target:sub(1, #root) ~= root then return nil end
-  local function decode(s)
-    return (s:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
-  end
   local resource = decode(target:sub(#root + 1)):match("^[^?]*")
   resource = decode(resource)
   if resource:find("[%c\\]") or ("/" .. resource .. "/"):find("/%.%./") then return nil end
