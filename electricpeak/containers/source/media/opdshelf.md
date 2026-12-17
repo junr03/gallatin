@@ -14,5 +14,5 @@ portal or `http://127.0.0.1:8090/` for the feed. Keep these unauthenticated
 endpoints on trusted networks.
 
 For readers outside the tailnet, use the optional
-[CrossPoint tunnel](../../modules/crosspoint-tunnel/README.md). It serves books
+[CrossPoint tunnel](../../../modules/crosspoint-tunnel/README.md). It serves books
 and sync on one hostname while leaving the OPDShelf portal private.
