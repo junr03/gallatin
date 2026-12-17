@@ -46,6 +46,7 @@ inputs@{
                     ../shared/zsh/home-manager.nix
                   ];
                   gallatin.codex.enable = true;
+                  gallatin.codex.settings.mcp_servers.notion.url = "https://mcp.notion.com/mcp";
                   gallatin.skills.enable = true;
                   gallatin.neovim.enable = true;
                   gallatin.zsh.enable = true;
