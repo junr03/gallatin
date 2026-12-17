@@ -78,6 +78,10 @@ inputs@{
       };
 
       checks.${system} = {
+        electricpeak-crosspoint-tunnel = import ./modules/crosspoint-tunnel/tests.nix {
+          inherit lib pkgs;
+          configuration = self.nixosConfigurations.electricpeak-public;
+        };
         electricpeak-postgres-mcp = import ./modules/postgres-mcp/tests.nix {
           inherit lib pkgs;
           configuration = self.nixosConfigurations.electricpeak-public;

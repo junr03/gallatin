@@ -6,6 +6,7 @@
   identity = { name = "Example User"; email = "example@example.invalid"; };
   secretReferences = {
     "cloudflare-dns-environment.env" = "op://example/example/cloudflare-dns-environment.env";
+    "crosspoint-tunnel.json" = "op://example/example/crosspoint-tunnel.json";
     "envoy-config.yaml" = "op://example/example/envoy-config.yaml";
     "foodlog-cronometer-password" = "op://example/example/foodlog-cronometer-password";
     "foodlog-cronometer-username" = "op://example/example/foodlog-cronometer-username";
