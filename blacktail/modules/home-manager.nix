@@ -180,8 +180,6 @@ in
             autocd = false;
             cdpath = [ "~/.local/share/src" ];
             shellAliases = {
-              ll = "ls -lh --color=auto";
-
               # Use difftastic for diffing
               diff = "difft";
 

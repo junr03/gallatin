@@ -5,9 +5,6 @@
 }:
 let
   aliases = {
-    ll = "ls -alF";
-    la = "ls -A";
-    l = "ls -CF";
     agents = "tmux new-session -A -s agents";
   };
   environment = ''
@@ -27,13 +24,19 @@ in
   gallatin.tmux.enable = true;
   programs.bash = {
     enable = true;
-    shellAliases = aliases;
+    shellAliases = aliases // {
+      ll = "ls -alF";
+      la = "ls -A";
+      l = "ls -CF";
+    };
     initExtra = lib.mkDefault environment;
     profileExtra = lib.mkDefault environment;
   };
   programs.zsh = {
     enable = true;
-    shellAliases = aliases;
+    shellAliases = aliases // {
+      l = "command ls -CF";
+    };
     initContent = lib.mkDefault (lib.mkOrder 1500 environment);
     profileExtra = lib.mkDefault environment;
   };
