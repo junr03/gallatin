@@ -7,9 +7,6 @@ local function decode(s)
 end
 
 local function catalog_path(path)
-  -- Adding a source also fetches a URL. Keep OPDS settings on the private route.
-  local route = decode(path:match("^[^?]*")):gsub("\\", "/")
-  if not (route .. "/"):find("/opds/", 1, true) then return path end
   if path == "/opds" then return path end
 
   local id, query = path:match("^(/opds/%d+)(.*)$")
@@ -35,10 +32,25 @@ local function catalog_path(path)
   end
 end
 
+-- Sync uses query parameters for pagination and supported position formats.
+-- Keep the original query for CrossPoint, but match the entire route without it.
+local function reader_path(method, path)
+  if method ~= "GET" and method ~= "PUT" then return nil end
+  local route = path:match("^[^?]*")
+  if route:match("^/api/v1/bookmarks/[a-f0-9]+$") or route:match("^/api/v1/clippings/[a-f0-9]+$") then
+    return path
+  end
+  if method == "GET" then
+    if route == "/users/auth" or route:match("^/syncs/progress/[a-f0-9]+$") then return path end
+    return catalog_path(path)
+  end
+  if route == "/syncs/progress" or route == "/api/v1/stats/sessions" then return path end
+end
+
 function envoy_on_request(handle)
   local headers = handle:headers()
   local path = headers:get(":path")
-  local allowed = catalog_path(path)
+  local allowed = reader_path(headers:get(":method"), path)
   if not allowed then
     handle:respond({[":status"] = "404"}, "")
   elseif allowed ~= path then
