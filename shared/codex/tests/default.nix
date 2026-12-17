@@ -29,6 +29,7 @@ assert home.config.gallatin.codex.settings.features.multi_agent == false;
 pkgs.runCommand "shared-codex-check" {
   nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.tomlkit ])) ];
   CODEX_MERGE_SCRIPT = ../merge-config.py;
+  CODEX_SHARED_CONFIG = ../config.shared.toml;
   CODEX_STORE_FIXTURE = fixture;
 } ''
   python ${./test_merge_config.py}
