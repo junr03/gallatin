@@ -15,6 +15,25 @@ services:
       - /var/lib/acme/example.invalid:/etc/ssl/electricpeak:ro
     restart: unless-stopped
 
+  # Enabled only on hosts with the CrossPoint reader tunnel provisioned.
+  cloudflared:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    user: "65532:65532"
+    command: ["tunnel", "--config", "/etc/cloudflared/config.yml", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /run/crosspoint-tunnel/config.yml:/etc/cloudflared/config.yml:ro
+      - /run/crosspoint-tunnel/tunnel.json:/etc/cloudflared/tunnel.json:ro
+      - /run/crosspoint-reader/socket:/run/crosspoint-reader:ro
+    depends_on:
+      - envoy
+    networks:
+      - crosspoint-tunnel
+    restart: unless-stopped
+
   adguardhome:
     container_name: adguardhome
     image: adguard/adguardhome:latest
@@ -75,6 +94,10 @@ services:
       - /run/dbus:/run/dbus:ro
 
 networks:
+  # Only the connector needs outbound connectivity. The origin is a Unix socket.
+  crosspoint-tunnel:
+    name: crosspoint-tunnel
+    driver: bridge
   electricpeak:
     name: electricpeak
     driver: bridge

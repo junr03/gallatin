@@ -6,6 +6,11 @@ JWT and its audience before sending the request to an Envoy Unix socket.
 The socket routes only to CrossPoint Sync. The regular HTTPS listener still
 serves the private web app, registration and account settings.
 
+The networking Compose stack runs the official `cloudflare/cloudflared` image
+by digest on a separate bridge with no published ports. The non-root container
+gets read-only mounts for the socket directory and two files staged under
+`/run/crosspoint-tunnel`. OpNix refreshes the container when credentials change.
+
 ## Before activation
 
 1. Over the tailnet, create or select a CrossPoint Sync account. Enable
@@ -41,7 +46,7 @@ serves the private web app, registration and account settings.
 
 ## Publish and verify
 
-After the normal paired deployment, check `systemctl is-active crosspoint-tunnel`
+After the normal paired deployment, check `systemctl is-active docker-cloudflared`
 and the tunnel health in Cloudflare. Preserve private DNS for the web interface.
 From the trusted workstation, substitute the configured hostname in this command.
 
@@ -73,6 +78,12 @@ could otherwise intercept both the account login and device token.
 To withdraw access, revoke the reader token and remove the public tunnel DNS
 record. Keep Access in place until the public route is gone. Disable the
 module and switch before removing the OpNix attachment.
+
+## Operations
+
+Use `systemctl restart docker-cloudflared` to reload staged files. Update the
+image digest in `containers/source/networking/docker-compose.yml` and regenerate
+the networking module with compose2nix before deploying an image update.
 
 ## Local regression check
 
