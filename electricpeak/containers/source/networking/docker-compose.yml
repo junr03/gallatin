@@ -15,6 +15,23 @@ services:
       - /var/lib/acme/example.invalid:/etc/ssl/electricpeak:ro
     restart: unless-stopped
 
+  # Enabled only on hosts with the CrossPoint reader tunnel provisioned.
+  cloudflared:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    user: "65532:65532"
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run", "--token-file", "/run/secrets/tunnel-token"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /run/crosspoint-tunnel/token:/run/secrets/tunnel-token:ro
+    depends_on:
+      - envoy
+    networks:
+      - electricpeak
+    restart: unless-stopped
+
   adguardhome:
     container_name: adguardhome
     image: adguard/adguardhome:latest

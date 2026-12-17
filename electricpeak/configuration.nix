@@ -31,6 +31,7 @@ let
 in
 {
   imports = [
+    ./modules/crosspoint-tunnel
     ./modules/container-tools.nix
     ./modules/onepassword-secrets/default.nix
     ./modules/packages.nix
