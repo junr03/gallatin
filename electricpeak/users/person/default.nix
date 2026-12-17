@@ -12,6 +12,7 @@ in
 {
 
   imports = [
+    ./morning-brief.nix
     ../../../shared/gh/home-manager.nix
     ../../../shared/ssh/home-manager.nix
   ];

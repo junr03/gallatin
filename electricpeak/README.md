@@ -17,6 +17,26 @@ Rex snapshot and OpNix compatibility patch; see
 [commands](../docs/commands.md), [operations guide](../docs/operations.md), and
 [conventions](../docs/conventions.md) for testing and activation.
 
+## Morning brief
+
+Home Manager installs `morning-brief.timer` for the personal user. It runs
+at 7 AM Pacific on weekdays. Missed runs are skipped. The user manager
+continues running after logout through lingering.
+
+Before activation, check for duplicate schedules and confirm that Codex
+can read the aiOS Bootstrap page, calendars and Daily Notes through the
+user's connections. The workflow in Notion defines the briefing and its
+write permissions. The read-only filesystem sandbox does not restrict
+remote writes to a particular Notion page.
+
+After activation, check `systemctl --user list-timers morning-brief.timer`
+and verify the first delivery in Daily Notes. Check the last run with
+`systemctl --user show morning-brief.service -p Result -p ExecMainStatus -p ExecMainExitTimestamp`.
+The runner discards transcripts and fails unless Codex reports verified
+delivery. To pause until the next activation or restart, run
+`systemctl --user stop morning-brief.timer`. Starting the service manually
+can create or update today's note.
+
 ## Container operations
 
 Run `electricpeak-containers` in an Electricpeak SSH session. In LazyDocker,
