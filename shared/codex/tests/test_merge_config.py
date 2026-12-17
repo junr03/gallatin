@@ -26,6 +26,7 @@ class MergeCodexConfigTest(unittest.TestCase):
             self.assertEqual(data["approvals_reviewer"], "auto_review")
             self.assertEqual(data["projects"]["local"]["trust_level"], "trusted")
             self.assertEqual(data["mcp_servers"]["local"]["url"], "local")
+            self.assertEqual(data["mcp_servers"]["cloudflare"], {"url": "https://mcp.cloudflare.com/mcp"})
             self.assertEqual(data["mcp_servers"]["notion"], {"url": "https://mcp.notion.com/mcp"})
             self.assertIn("# host comment", first)
             self.assertEqual(config.stat().st_mode & 0o777, 0o600)

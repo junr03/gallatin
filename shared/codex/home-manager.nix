@@ -18,6 +18,7 @@ in
     };
   };
   config = lib.mkIf cfg.enable {
+    home.packages = [ pkgs.cf ];
     home.file = {
       ".codex/AGENTS.md".source = "${codex}/AGENTS.md";
       ".codex/agents" = { source = "${codex}/agents"; recursive = true; };

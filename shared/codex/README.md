@@ -6,6 +6,25 @@ The merge preserves unrelated TOML values and comments, including project trust 
 
 Import `shared/skills` separately to install agent skills; see its [README](../skills/README.md).
 
+## Cloudflare in Codex
+
+The Codex module installs the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
+and registers [Cloudflare MCP](https://github.com/cloudflare/mcp). The shared skills
+module installs Cloudflare's skills. Codex prefers `cf` unless the project has a
+Wrangler configuration file.
+
+After activation, sign in separately on each host where you need access.
+
+| Tool | Desktop | Over SSH |
+| --- | --- | --- |
+| CLI | `cf auth login` | `cf auth login --device --no-browser` |
+| MCP | `codex mcp login cloudflare` | `codex mcp login cloudflare --no-browser` |
+
+Complete the browser prompts. Paste the MCP callback URL only into the waiting
+terminal prompt. Keep credentials out of Nix. Check the CLI with `cf auth whoami`
+and the server URL with `codex mcp get cloudflare`. Start a new Codex session
+to load the server and skills.
+
 ## Notion in Codex
 
 Blacktail, Electricpeak and Hyalite share [Notion's hosted MCP endpoint](https://developers.notion.com/guides/mcp/get-started-with-mcp).

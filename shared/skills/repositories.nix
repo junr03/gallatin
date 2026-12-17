@@ -1,4 +1,11 @@
 {
+  cloudflare = {
+    source = builtins.fetchGit {
+      url = "https://github.com/cloudflare/skills.git";
+      rev = "632f781b4a1f889050af7dbf70e83375135ba1ad";
+    };
+    directories = [ "skills" ];
+  };
   junr03 = {
     source = builtins.fetchGit {
       url = "https://github.com/junr03/skills.git";

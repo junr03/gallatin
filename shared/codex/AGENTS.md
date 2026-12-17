@@ -21,6 +21,7 @@ and supporting scripts.
 - Do not modify `skills/.system` or plugin-managed files unless explicitly
   requested.
 - Prefer extending existing agents or skills over duplicating their behavior.
+- Use the `cf` CLI for Cloudflare unless the project has a Wrangler configuration file.
 
 ## Default delivery for code changes
 
