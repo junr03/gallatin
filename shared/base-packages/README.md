@@ -1,13 +1,16 @@
 # Common base packages
 
 Edit `shared/base-packages/default.nix` to change the common list for every
-family. The list currently contains curl, fd, Git, ripgrep, and unzip. All three families
-already used these generic tools through their editor configuration. Blacktail
+family. The list currently contains curl, eza, fd, Git, ripgrep, and unzip. Blacktail
 and Electricpeak install the list as system packages; Hyalite installs it in
 Home Manager. This makes the tools available even when Neovim is disabled.
 Electricpeak's existing system-level curl and Git selections are preserved;
 its other base tools, and Blacktail's curl, Git, and unzip, are now available
 system-wide as well.
+
+Shared Zsh uses eza for `ls` (directories first), `ll` (long listing with Git
+status), `la` (also show hidden files), and `lt` (a two-level tree).
+Use `command ls` for the system version.
 
 Neovim retains its own runtime tool list and activation PATH so the editor
 continues to work when imported independently of a family. Family-specific
