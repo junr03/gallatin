@@ -35,7 +35,8 @@ in
   programs.zsh = {
     enable = true;
     shellAliases = aliases // {
-      l = "command ls -CF";
+      # The Ubuntu overlay still sets l to ls -CF, but Zsh aliases ls to eza.
+      l = lib.mkForce "command ls -CF";
     };
     initContent = lib.mkDefault (lib.mkOrder 1500 environment);
     profileExtra = lib.mkDefault environment;
