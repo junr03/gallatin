@@ -4,6 +4,7 @@
   ...
 }:
 let
+  listings = import ../../shared/zsh/listing-aliases.nix;
   aliases = {
     agents = "tmux new-session -A -s agents";
   };
@@ -35,8 +36,11 @@ in
   programs.zsh = {
     enable = true;
     shellAliases = aliases // {
-      # The Ubuntu overlay still sets l to ls -CF, but Zsh aliases ls to eza.
+      # The Ubuntu overlay also assigns Bash's ls flags to these Zsh aliases.
+      # Keep those flags away from eza until the overlay drops its definitions.
       l = lib.mkForce "command ls -CF";
+      ll = lib.mkForce listings.ll;
+      la = lib.mkForce listings.la;
     };
     initContent = lib.mkDefault (lib.mkOrder 1500 environment);
     profileExtra = lib.mkDefault environment;

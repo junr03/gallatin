@@ -15,12 +15,7 @@
 
     programs.zsh = {
       enable = true;
-      shellAliases = {
-        ls = lib.mkDefault "eza --group-directories-first --icons=auto";
-        ll = lib.mkDefault "eza -lh --git --icons=auto";
-        la = lib.mkDefault "eza -lah --git --icons=auto";
-        lt = lib.mkDefault "eza --tree --level=2 --icons=auto";
-      };
+      shellAliases = lib.mapAttrs (_: lib.mkDefault) (import ./listing-aliases.nix);
       plugins = [
         {
           name = "powerlevel10k";
