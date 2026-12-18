@@ -27,5 +27,8 @@ hide_full_access_warning = true
 generate_memories = true
 use_memories = true
 
+[mcp_servers.cloudflare]
+url = "https://mcp.cloudflare.com/mcp"
+
 [mcp_servers.notion]
 url = "https://mcp.notion.com/mcp"
