@@ -8,10 +8,10 @@ Import `shared/skills` separately to install agent skills; see its [README](../s
 
 ## Cloudflare in Codex
 
-The Codex module installs the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
-and registers [Cloudflare MCP](https://github.com/cloudflare/mcp). The shared skills
-module installs Cloudflare's skills. Codex prefers `cf` unless the project has a
-Wrangler configuration file.
+The [shared base packages](../base-packages/README.md) include the Cloudflare CLI
+(`cf`). The Codex module registers [Cloudflare MCP](https://github.com/cloudflare/mcp)
+and the shared skills module installs Cloudflare's skills. Codex prefers `cf`
+unless the project has a Wrangler configuration file.
 
 After activation, sign in separately on each host where you need access.
 

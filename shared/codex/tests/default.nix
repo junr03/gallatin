@@ -23,7 +23,6 @@ in
 assert files ? ".codex/rules/gallatin.rules";
 assert !(files ? ".codex/rules/default.rules");
 assert !(files ? ".codex/config.toml");
-assert builtins.elem pkgs.cf home.config.home.packages;
 assert home.config.home.activation.mergeCodexConfig.after == [ "writeBoundary" ];
 assert home.config.home.activation.mergeCodexConfig.before == [ "linkGeneration" ];
 assert home.config.gallatin.codex.settings.features.multi_agent == false;

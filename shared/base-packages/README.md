@@ -1,9 +1,10 @@
 # Common base packages
 
 Edit `shared/base-packages/default.nix` to change the common list for every
-family. The list currently contains curl, eza, fd, Git, ripgrep, and unzip. Blacktail
-and Electricpeak install the list as system packages; Hyalite installs it in
-Home Manager. This makes the tools available even when Neovim is disabled.
+family. The list contains the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
+(`cf`), curl, eza, fd, Git, ripgrep, and unzip. Blacktail and Electricpeak install
+the list as system packages. Hyalite installs it in Home Manager. The tools are
+available even when Codex or Neovim is disabled.
 Electricpeak's existing system-level curl and Git selections are preserved;
 its other base tools, and Blacktail's curl, Git, and unzip, are now available
 system-wide as well.
