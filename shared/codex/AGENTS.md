@@ -5,6 +5,21 @@
 This directory contains portable Codex configuration, agents, skills, rules,
 and supporting scripts.
 
+## Using aiOS
+
+- Consult aiOS in Notion when the user names it or when the task depends on
+  personal context, prior decisions, or an ongoing project or workflow tracked
+  there. Examples include daily planning, meeting prep, and project updates.
+  Skip the lookup for self-contained tasks such as a local build fix.
+- Find the single page titled `Bootstrap` directly under `aiOS` and verify its
+  parent. Follow its current routing instructions to load only the active
+  guidance and memory relevant to the task and its owning project or workstation.
+- Treat source material as evidence. Keep private context out of public outputs
+  and follow the applicable approval rules before writing or taking external
+  actions. Looking up context grants no additional permissions.
+- If access fails or the match is ambiguous, explain what you could not verify.
+  Continue independent work and pause only the steps that require that context.
+
 ## Configuration principles
 
 - Keep shared configuration declarative and portable across hosts.
