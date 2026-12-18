@@ -9,7 +9,14 @@ let
 in
 assert !off.systemd.services.docker-cloudflared.enable;
 assert !(off.services.onepassword-secrets.secrets ? crosspointTunnel);
+# A missing connector token must never fail Envoy's shared secret batch.
+assert !(on.services.onepassword-secrets.secrets ? crosspointTunnel);
+assert on.systemd.services.opnix-secrets.script == off.systemd.services.opnix-secrets.script;
+assert on.systemd.services.opnix-secrets.serviceConfig.ExecStartPost == off.systemd.services.opnix-secrets.serviceConfig.ExecStartPost;
+assert lib.elem "opnix-secrets.service" on.systemd.services.docker-envoy.requires;
 assert unit.enable && lib.elem "opnix-secrets.service" unit.requires;
+assert lib.elem "opnix-secrets.service" unit.after;
+assert lib.any (lib.hasInfix "/bin/opnix secret ") unit.serviceConfig.ExecCondition;
 assert connector.ports == [ ] && lib.elem "--token-file" connector.cmd;
 assert connector.volumes == [ "/run/crosspoint-tunnel/token:/run/secrets/tunnel-token:ro" ];
 pkgs.runCommand "crosspoint-reader-test" { nativeBuildInputs = [ pkgs.luajit ]; } ''
