@@ -1,30 +1,35 @@
-{ config, lib, electricpeakSettings, ... }:
+{ config, lib, pkgs, electricpeakSettings, electricpeakOpnix, ... }:
 let
   cfg = config.services.crosspointTunnel;
-  token = config.services.onepassword-secrets.secretPaths.crosspointTunnel;
   uid = lib.head (lib.splitString ":" config.virtualisation.oci-containers.containers.cloudflared.user);
+  tokenConfig = pkgs.writeText "crosspoint-tunnel.json" (builtins.toJSON {
+    secrets = [{
+      reference = electricpeakSettings.secretReferences."crosspoint-tunnel-token";
+      path = "token";
+      mode = "0400";
+    }];
+  });
 in
 {
   options.services.crosspointTunnel.enable = lib.mkEnableOption "the CrossPoint Cloudflare Tunnel";
 
   config = {
-    services.onepassword-secrets.secrets.crosspointTunnel = lib.mkIf cfg.enable {
-      reference = electricpeakSettings.secretReferences."crosspoint-tunnel-token";
-      owner = "root";
-      group = "root";
-      mode = "0400";
-      services = [ "docker-cloudflared" ];
-    };
-
     # compose2nix 0.3.5 omits read_only.
     virtualisation.oci-containers.containers.cloudflared.extraOptions = [ "--read-only" ];
     systemd.services.docker-cloudflared = {
       enable = cfg.enable;
+      after = [ "opnix-secrets.service" ];
+      requires = [ "opnix-secrets.service" ];
       serviceConfig.RuntimeDirectory = "crosspoint-tunnel";
       serviceConfig.RuntimeDirectoryMode = "0700";
-      # Leave the original OpNix secret root-only. Docker mounts only this file.
+      # Use the existing service account, but keep this lookup out of Envoy's
+      # required batch. A failed lookup or empty field skips only the connector.
+      serviceConfig.ExecCondition = lib.mkIf cfg.enable [
+        "${electricpeakOpnix}/bin/opnix secret -token-file ${config.services.onepassword-secrets.tokenFile} -config ${tokenConfig} -output %t/crosspoint-tunnel"
+        "${pkgs.coreutils}/bin/test -s %t/crosspoint-tunnel/token"
+      ];
       preStart = lib.mkIf cfg.enable ''
-        install -m 0400 -o ${lib.escapeShellArg uid} ${lib.escapeShellArg token} "$RUNTIME_DIRECTORY/token"
+        chown ${lib.escapeShellArg uid} "$RUNTIME_DIRECTORY/token"
       '';
     };
   };

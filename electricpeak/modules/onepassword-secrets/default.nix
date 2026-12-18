@@ -14,7 +14,6 @@ let
   ]) (lib.attrNames config.security.acme.certs);
   tailscaledDependency = lib.optional config.services.tailscale.enable "tailscaled.service";
   consumerServices = acmeConsumerServices
-    ++ lib.optional config.services.crosspointTunnel.enable "docker-cloudflared"
     ++ lib.optional config.services.substackDigest.enable "docker-substack-digest"
     ++ lib.optional config.services.opendashboards.enable "docker-opendashboards"
     ++ lib.mapAttrsToList (name: _: roleService name) mcpInstances

@@ -22,9 +22,12 @@ before a request reaches Cloudflare.
    policy for a dedicated [reader service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
 3. Create a [remotely managed tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/).
    Save its raw connector token as the concealed 1Password field
-   `crosspoint-tunnel-token` before switching. The reader uses a separate token.
-4. Set `services.crosspointTunnel.enable = true` on the host. After deployment check
-   `systemctl is-active docker-cloudflared` and tunnel health. Publish only the
+   `crosspoint-tunnel-token`. The reader uses a separate token.
+4. Set `services.crosspointTunnel.enable = true` on the host. The connector
+   fetches its own token at startup. A failed lookup or empty field leaves it
+   inactive while Envoy and the shared secret service can still start. After
+   adding or rotating the token, run `sudo systemctl restart docker-cloudflared`.
+   Check `systemctl is-active docker-cloudflared` and tunnel health. Publish only the
    reader hostname to `https://envoy:8081`. Set **Origin Server Name** to the
    public hostname and **HTTP Host Header** to `crosspoint-tunnel.internal`.
    Enable **Protect with Access** for this application. Keep private DNS pointing
