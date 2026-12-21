@@ -16,7 +16,72 @@ output = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(output)
 
 
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
 class CommandOutputTest(unittest.TestCase):
+    def test_activity_summarizes_only_recognized_output(self):
+        store = '/nix/store/' + 'a' * 32 + '-neovim-0.11'
+        examples = {
+            f"building '{store}.drv'...": 'Building neovim-0.11',
+            f"copying path '{store}' from 'https://example.test/private'...": 'Copying neovim-0.11',
+            '==> Fetching downloads for: awscli and slack-rex': 'Downloading Homebrew packages',
+            '✔︎ Bottle awscli (1.0)': 'Homebrew · Downloaded awscli',
+            '\x1b[32m==>\x1b[0m Installing Cask reader': 'Homebrew · Installing reader',
+            'Activating home-manager configuration for private-user': 'Activating Home Manager',
+            'Activating installNpmPackages': 'Installing npm packages',
+            'Activating lazyvimPlugins': 'Updating Neovim plugins',
+            '==> Downloading https://example.test/private': None,
+            '==> Installing tool\x1b]0;private\x07': None,
+            'arbitrary diagnostic': None,
+        }
+        for line, expected in examples.items():
+            with self.subTest(line=line):
+                self.assertEqual(output.activity_description(line), expected)
+
+    @patch.dict(os.environ, {'TERM': 'xterm', 'COLUMNS': '80'})
+    def test_live_progress_waits_for_activity_and_replaces_one_row(self):
+        terminal = Terminal()
+        with contextlib.redirect_stdout(terminal):
+            activity = output.Activity()
+            try:
+                activity.feed('stderr', 'sudo: authentication required\nHomebrew bun')
+                activity.feed('stdout', 'private detail\n')
+                self.assertEqual(terminal.getvalue(), '')
+                activity.feed('stderr', 'dle...\n')
+                self.assertIn('Updating Homebrew packages', terminal.getvalue())
+                activity.feed('stdout', '==> Installing Cask reader\r==> Upgrading slack-rex\n')
+                self.assertEqual(len(activity.progress.tasks), 1)
+            finally:
+                activity.stop()
+        self.assertIn('Upgrading slack-rex', terminal.getvalue())
+        self.assertNotIn('private detail', terminal.getvalue())
+        self.assertIn('\r', terminal.getvalue())
+
+    @patch.dict(os.environ, {'TERM': 'xterm', 'COLUMNS': '80'})
+    def test_terminal_keeps_json_and_diagnostics_private_and_clears_before_failure(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
+            with contextlib.closing(output.Reporter()) as report:
+                terminal = Terminal()
+                with contextlib.redirect_stdout(terminal), contextlib.redirect_stderr(terminal):
+                    result = report.run([sys.executable, '-c',
+                                         'import sys; print("[1]"); print("private", file=sys.stderr); '
+                                         'print("Homebrew bundle...", file=sys.stderr)'], capture_stdout=True)
+                    self.assertEqual(result.stdout, '[1]\n')
+                    self.assertNotIn('[1]', terminal.getvalue())
+                    self.assertNotIn('private', terminal.getvalue())
+                    self.assertIn('private', report.path.read_text())
+                    self.assertNotIn('\x1b', report.path.read_text())
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        report.run([sys.executable, '-c',
+                                    'print("Activating lazyvimPlugins"); print("missing plugin"); exit(1)'])
+                text = terminal.getvalue()
+                self.assertIn('Updating Neovim plugins', text)
+                self.assertLess(text.rindex('\x1b'), text.index('failed (exit 1)'))
+                self.assertIn('missing plugin', text)
+
     def test_quiet_output_preserves_full_private_log_and_json(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root}):
             report = output.Reporter()
@@ -55,17 +120,18 @@ class CommandOutputTest(unittest.TestCase):
             report.close()
             self.assertIn('plugin checkout detail', stream.getvalue())
 
+    @patch.dict(os.environ, {'TERM': 'xterm'})
     def test_sudo_prompt_is_not_interrupted_by_progress(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_STATE_HOME': root, 'PATH': root + os.pathsep + os.environ['PATH']}):
             sudo = Path(root) / 'sudo'
-            sudo.write_text('#!/bin/sh\nsleep 2\n')
+            sudo.write_text('#!/bin/sh\necho "sudo: authentication required" >&2\n')
             sudo.chmod(0o755)
             report = output.Reporter()
-            stream = io.StringIO()
-            with patch.object(output.time, 'monotonic', side_effect=range(0, 2000, 20)), contextlib.redirect_stdout(stream):
-                report.run(['sudo'], label='Selecting system generation')
+            for stream in (Terminal(), io.StringIO()):
+                with patch.object(output.time, 'monotonic', side_effect=range(0, 2000, 20)), contextlib.redirect_stdout(stream):
+                    report.run(['sudo'], label='Selecting system generation')
+                self.assertEqual(stream.getvalue(), 'Selecting system generation...\nSelecting system generation: done.\n')
             report.close()
-            self.assertNotIn('Still working', stream.getvalue())
 
     def test_child_inherits_stdin_without_logging_it(self):
         with tempfile.TemporaryDirectory() as root:

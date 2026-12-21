@@ -65,6 +65,8 @@ in
     onActivation = {
       autoUpdate = false;
       cleanup = "uninstall";
+      # Forward batched install progress to Gallatin's private log and status line.
+      extraFlags = [ "--verbose" ];
       upgrade = true;
     };
 
