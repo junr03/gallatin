@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 
+RETRYABLE_FAMILIES = ('blacktail', 'electricpeak')
 command_runner = None
 before_service_restart = None
 
@@ -103,10 +104,12 @@ def switch(selection, built, first_activation=False):
     if path.exists():
         prior = json.loads(path.read_text())
         status = prior.get('status')
-        if (family == 'electricpeak' and prior.get('selection') == target
+        if (family in RETRYABLE_FAMILIES and prior.get('selection') == target
                 and status in ('failed', 'activating', 'rolling-back')):
             # The system profile can already point at a partially activated generation.
-            before = prior['previous']
+            before = prior.get('previous')
+            if not isinstance(before, dict) or 'system' not in before:
+                raise ValueError('unresolved activation has no recorded system generation')
         elif status not in ('complete', 'rolled-back'):
             raise ValueError('previous switch or rollback is unresolved; recover or rollback before switching again')
     if before is None:
@@ -139,7 +142,7 @@ def switch(selection, built, first_activation=False):
                   if record.get('attempted') else 'service state may be incomplete.')
         print(f"Activation failed during {phase}; completed layers: "
               + (', '.join(record['completed']) or 'none') + '; ' + detail)
-        if family == 'electricpeak':
+        if family in RETRYABLE_FAMILIES:
             print('Fix the activation error and rerun nix run .#switch, or run nix run .#rollback to restore the recorded generation.')
         else:
             print('Run nix run .#rollback to restore recorded generations.')
@@ -168,6 +171,8 @@ def rollback(selection):
     if failures:
         record['status'] = 'failed'
         save(record)
+        if family in RETRYABLE_FAMILIES:
+            print('After fixing the error, you can retry nix run .#switch for the same target.')
         raise RuntimeError('rollback incomplete: ' + ', '.join(failures))
     record['phase'] = 'services'
     save(record)

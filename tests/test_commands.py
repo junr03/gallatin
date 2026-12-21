@@ -188,8 +188,14 @@ class CommandsTest(unittest.TestCase):
         result = self.run_command(*args)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('completion failed', result.stderr)
-        self.assertIn('Run nix run .#rollback', result.stdout)
+        self.assertIn('rerun nix run .#switch', result.stdout)
+        self.assertIn('nix run .#rollback', result.stdout)
         self.assertEqual(json.loads(state.read_text())['status'], 'failed')
+
+        del self.env['FAIL_ACTIVATION']
+        result = self.run_command(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(state.read_text())['status'], 'complete')
 
     def test_family_override_drops_other_family_host_settings(self):
         self.assertEqual(self.run_command('setup', '--family', 'blacktail', '--profile', 'personal',
