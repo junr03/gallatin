@@ -2,8 +2,8 @@
 
 Edit `shared/base-packages/default.nix` to change the common list for every
 family. The list contains the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
-(`cf`), Codex CLI, curl, eza, fd, Git, GnuPG, pkg-config, ripgrep, ShellCheck,
-unzip, wget, and zip.
+(`cf`), Codex CLI, curl, diffnav, eza, fd, Git, GnuPG, pkg-config, ripgrep, ShellCheck,
+tuicr, unzip, wget, and zip.
 
 Blacktail and Electricpeak install the list as system packages. Hyalite
 installs the same list in Home Manager and passes Gallatin's Codex package

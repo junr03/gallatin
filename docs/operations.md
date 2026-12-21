@@ -49,7 +49,8 @@ replacement service.
 
 On a partial switch, preserve the reported phase, previous and active
 generations, exact public/private pair and private diagnostic location. On
-Electricpeak, you can fix the error and retry the switch directly. Use
+Blacktail and Electricpeak, you can fix the error and retry the switch for
+the same target even if rollback failed. Use
 `nix run .#rollback` to restore the recorded generations when needed. Verify them and
 reconnect through an independent session. Configuration rollback does not
 restore databases, container volumes, plugin state or other mutable application

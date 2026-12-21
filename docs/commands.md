@@ -85,9 +85,15 @@ that recovery so a new switch can proceed. A partial failure
 reports completed and attempted layers. `nix run .#rollback` restores the
 recorded pair, reports failures, and does not restore application data.
 
+On Blacktail and Electricpeak, you can retry a failed or interrupted switch
+or rollback by fixing the underlying error and running `nix run .#switch`
+with the same family, profile, host and username. Gallatin keeps the original
+rollback generation across retries. On Blacktail, an older generation can
+remove a Homebrew tap while a newly installed formula still needs it.
+Switching forward to a configuration that declares the tap restores it
+before Homebrew reconciles the installed packages.
+
 Electricpeak uses the standard NixOS system profile and `switch-to-configuration`.
-After a failed or interrupted activation, fix the error and rerun
-`nix run .#switch`. Gallatin keeps the original rollback generation available.
 A switch can run from a Rex PTY and may interrupt that session if NixOS
 restarts Rex.
 

@@ -7,6 +7,7 @@ with pkgs;
   cf
   codex
   curl
+  diffnav
   eza
   fd
   git
@@ -14,6 +15,7 @@ with pkgs;
   pkg-config
   ripgrep
   shellcheck
+  tuicr
   unzip
   wget
   zip

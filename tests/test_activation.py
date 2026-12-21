@@ -39,6 +39,54 @@ class ActivationTest(unittest.TestCase):
                     activation.switch({'family': 'blacktail', 'profile': 'personal'}, ['/nix/store/new'])
                 activate.assert_not_called()
 
+    def test_blacktail_can_switch_after_failed_rollback_and_preserves_original_generation(self):
+        selection = {'family': 'blacktail', 'profile': 'work', 'username': 'example', 'host': 'mac'}
+        before = {'system': '/nix/store/last-good'}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}), \
+                patch.object(activation, 'previous', return_value=before) as previous, \
+                patch.object(activation, 'execute') as execute:
+            failure = subprocess.CalledProcessError(1, 'activate')
+            execute.side_effect = [None, failure, None, failure, None, failure]
+            with self.assertRaises(subprocess.CalledProcessError):
+                activation.switch(selection, ['/nix/store/broken'])
+            with self.assertRaisesRegex(RuntimeError, 'rollback incomplete'):
+                activation.rollback(selection)
+            with self.assertRaises(subprocess.CalledProcessError):
+                activation.switch(selection, ['/nix/store/still-broken'])
+            execute.side_effect = None
+            activation.switch(selection, ['/nix/store/fixed'])
+            execute.assert_called_with(['sudo', '-H', '/nix/store/fixed/activate'])
+            previous.assert_called_once_with('blacktail')
+            record = json.loads(activation.state_file().read_text())
+            self.assertEqual(record['status'], 'complete')
+            self.assertEqual(record['previous'], before)
+            activation.rollback(selection)
+            execute.assert_called_with(['sudo', '-H', '/nix/store/last-good/activate'])
+
+    def test_blacktail_retry_rejects_changed_target(self):
+        selection = {'family': 'blacktail', 'profile': 'work', 'username': 'example', 'host': 'mac'}
+        record = {'selection': selection, 'previous': {'system': '/nix/store/old'}, 'status': 'failed'}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}), \
+                patch.object(activation, 'activate') as activate:
+            activation.save(record)
+            for key, value in [('profile', 'personal'), ('username', 'other'), ('host', 'other')]:
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'unresolved'):
+                    activation.switch(selection | {key: value}, ['/nix/store/new'])
+            activate.assert_not_called()
+            self.assertEqual(json.loads(activation.state_file().read_text()), record)
+
+    def test_blacktail_retry_requires_the_saved_generation_record(self):
+        selection = {'family': 'blacktail', 'profile': 'work', 'username': None, 'host': None}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}), \
+                patch.object(activation, 'activate') as activate:
+            for previous in (None, {}, {'system': None}):
+                record = {'selection': selection, 'previous': previous, 'status': 'activating'}
+                activation.save(record)
+                with self.subTest(previous=previous), self.assertRaisesRegex(ValueError, 'generation'):
+                    activation.switch(selection, ['/nix/store/new'])
+                self.assertEqual(json.loads(activation.state_file().read_text()), record)
+            activate.assert_not_called()
+
     def test_electricpeak_retries_with_the_original_rollback_generation(self):
         selection = {'family': 'electricpeak', 'profile': 'server', 'host': None, 'username': None}
         before = {'system': '/nix/store/last-good'}
