@@ -15,17 +15,30 @@ import tempfile
 import time
 
 
-def activity_description(line):
+def activity_description(line, *, milestones_only=False):
     """Extract known activities without echoing arbitrary diagnostics or URLs."""
     line = re.sub(r'\x1b\[[0-9;]*m', '', line).strip()
+    if line in ('setting up Homebrew prefixes...', 'Homebrew bundle...'):
+        return 'Updating Homebrew packages'
+    if line.startswith(('==> Uninstalling ', 'Uninstalling ')) or re.fullmatch(
+            r'Uninstalled \d+ (?:casks?|formulae?|apps?)', line):
+        return 'Cleaning up Homebrew packages (sudo may prompt)'
+    if line.startswith('Activating home-manager configuration for '):
+        return 'Activating Home Manager'
+    step = re.fullmatch(r'Activating ([a-zA-Z][a-zA-Z0-9_-]*)', line)
+    if step:
+        return {
+            'installNpmPackages': 'Installing npm packages',
+            'lazyvimPlugins': 'Updating Neovim plugins',
+        }.get(step[1], None if milestones_only else f'Activating {step[1]}')
+    if milestones_only:
+        return None
     nix = re.match(r"(building|copying path) '/nix/store/[a-z0-9]{32}-([A-Za-z0-9+._?=-]+)'", line)
     if nix:
         verb = 'Building' if nix[1] == 'building' else 'Copying'
         return f'{verb} {nix[2].removesuffix(".drv")}'
     if line.startswith("unpacking '"):
         return 'Unpacking Nix input'
-    if line in ('setting up Homebrew prefixes...', 'Homebrew bundle...'):
-        return 'Updating Homebrew packages'
     if line.startswith('==> Fetching downloads for:'):
         return 'Downloading Homebrew packages'
     download = re.match(r'✔\ufe0e? (?:Cask|Formula|Bottle) ([\w@.+-]+) \(', line)
@@ -34,21 +47,18 @@ def activity_description(line):
     brew = re.fullmatch(r'==> (Installing|Upgrading|Reinstalling) (?:Cask )?([\w@.+-]+(?:/[\w@.+-]+){0,2})', line)
     if brew:
         return f'Homebrew · {brew[1]} {brew[2]}'
-    if line.startswith('Activating home-manager configuration for '):
-        return 'Activating Home Manager'
-    step = re.fullmatch(r'Activating ([a-zA-Z][a-zA-Z0-9_-]*)', line)
-    if step:
-        return {
-            'installNpmPackages': 'Installing npm packages',
-            'lazyvimPlugins': 'Updating Neovim plugins',
-        }.get(step[1], f'Activating {step[1]}')
     return None
 
 
 class Activity:
-    """One transient terminal row. Wait for actual work before drawing over sudo or SSH."""
+    """Use fixed milestones when a nested sudo prompt can appear on /dev/tty."""
 
-    def __init__(self):
+    def __init__(self, *, animated=True):
+        self.pending = {'stdout': '', 'stderr': ''}
+        self.progress = None
+        self.last = None
+        if not animated:
+            return
         from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
 
         self.progress = Progress(
@@ -56,9 +66,13 @@ class Activity:
             transient=True, redirect_stdout=False, redirect_stderr=False,
         )
         self.task = None
-        self.pending = {'stdout': '', 'stderr': ''}
 
     def show(self, description):
+        if self.progress is None:
+            if description != self.last:
+                print(f'  {description}', flush=True)
+                self.last = description
+            return
         if self.task is None:
             self.task = self.progress.add_task(description, total=None)
             self.progress.start()
@@ -70,14 +84,18 @@ class Activity:
         lines = (self.pending[stream] + text.replace('\r', '\n')).split('\n')
         fragment = lines.pop()
         self.pending[stream] = fragment if len(fragment) < 4096 else ''
-        for line in reversed(lines):
-            description = activity_description(line)
+        # Print each major phase once under sudo. The live row only needs the newest event.
+        fixed = self.progress is None
+        for line in lines if fixed else reversed(lines):
+            description = activity_description(line, milestones_only=fixed)
             if description:
                 self.show(description)
-                break
+                if not fixed:
+                    break
 
     def stop(self):
-        self.progress.stop()
+        if self.progress is not None:
+            self.progress.stop()
 
 
 class Reporter:
@@ -117,7 +135,12 @@ class Reporter:
         executable = os.path.basename(str(command[0]))
         live = not self.verbose and sys.stdout.isatty() and os.environ.get('TERM') not in ('dumb', 'unknown')
         # The Nix wrapper provides Rich. A bare checkout can still use plain output.
-        activity = Activity() if live and find_spec('rich') else None
+        activity = None
+        if live and executable == 'sudo':
+            # A spinner can erase a prompt even long after authentication at launch.
+            activity = Activity(animated=False)
+        elif live and find_spec('rich'):
+            activity = Activity()
         # Inherit stdin and the controlling terminal: sudo/SSH can still prompt
         # on /dev/tty, without capturing passwords in the output log.
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
