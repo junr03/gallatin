@@ -128,7 +128,6 @@ in
           ../../shared/gh/home-manager.nix
           ../../shared/git/home-manager.nix
           ../../shared/ssh/home-manager.nix
-          ../../shared/tmux/home-manager.nix
           # Rex cask configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
@@ -144,7 +143,6 @@ in
         gallatin.zsh.enable = true;
         gallatin.git.enable = true;
         gallatin.ssh.enable = true;
-        gallatin.tmux.enable = true;
 
         # Feed profile-selected npm specs into the activation installer above.
         blacktail.npm.packages = import ./npm.nix {
@@ -274,72 +272,6 @@ in
                 // lib.optionalAttrs (identity ? user) { User = identity.user; }
               )
             ) hostProfile.ssh;
-          };
-          tmux = {
-            enable = true;
-            plugins = with pkgs.tmuxPlugins; [
-              vim-tmux-navigator
-              sensible
-              yank
-              prefix-highlight
-              {
-                plugin = power-theme;
-                extraConfig = ''
-                  set -g @tmux_power_theme 'gold'
-                '';
-              }
-              {
-                plugin = resurrect; # Used by tmux-continuum
-
-                # Use XDG data directory
-                # https://github.com/tmux-plugins/tmux-resurrect/issues/348
-                extraConfig = ''
-                  set -g @resurrect-dir '$HOME/.cache/tmux/resurrect'
-                  set -g @resurrect-capture-pane-contents 'on'
-                  set -g @resurrect-pane-contents-area 'visible'
-                '';
-              }
-              {
-                plugin = continuum;
-                extraConfig = ''
-                  set -g @continuum-restore 'on'
-                  set -g @continuum-save-interval '5' # minutes
-                '';
-              }
-            ];
-            terminal = "screen-256color";
-            prefix = "C-x";
-            escapeTime = 10;
-            historyLimit = 50000;
-            extraConfig = ''
-              # Remove Vim mode delays
-              set -g focus-events on
-
-              # -----------------------------------------------------------------------------
-              # Key bindings
-              # -----------------------------------------------------------------------------
-
-              # Unbind default keys
-              unbind C-b
-              unbind '"'
-              unbind %
-
-              # Split panes, vertical or horizontal
-              bind-key x split-window -v
-              bind-key v split-window -h
-
-              # Move around panes with vim-like bindings (h,j,k,l)
-              bind-key -n M-k select-pane -U
-              bind-key -n M-h select-pane -L
-              bind-key -n M-j select-pane -D
-              bind-key -n M-l select-pane -R
-
-              bind-key -T copy-mode-vi 'C-h' select-pane -L
-              bind-key -T copy-mode-vi 'C-j' select-pane -D
-              bind-key -T copy-mode-vi 'C-k' select-pane -U
-              bind-key -T copy-mode-vi 'C-l' select-pane -R
-              bind-key -T copy-mode-vi 'C-\\' select-pane -l
-            '';
           };
         };
 

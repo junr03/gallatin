@@ -14,8 +14,6 @@ let
         identityFile = "/home/example/.ssh/host-key";
         identitiesOnly = true;
       };
-      home.file.".tmux.conf".text = "host-owned tmux config\n";
-      programs.tmux.extraConfig = "set -g status-left host";
     }];
   }).config;
   toml = pkgs.formats.toml { };
@@ -44,9 +42,10 @@ assert
   home.config.xdg.configFile."systemd/user/rex.service.d/extra-listen.conf".text
   == "# Listener configuration is managed in rex.service by Hyalite.\n";
 assert legacyShell.programs.ssh.settings."github.com".data.IdentityFile == [ "/home/example/.ssh/host-key" ];
-assert legacyShell.home.file.".tmux.conf".text == "host-owned tmux config\n";
-assert legacyShell.programs.tmux.extraConfig == "set -g status-left host";
-assert files.".tmux.conf".text == "source-file ~/.config/tmux/tmux.conf\n";
+assert !home.config.programs.tmux.enable;
+assert !(files ? ".tmux.conf") && !(home.config.xdg.configFile ? "tmux/tmux.conf");
+assert !(home.config.programs.bash.shellAliases ? agents);
+assert !(home.config.programs.zsh.shellAliases ? agents);
 pkgs.runCommand "hyalite-adapter-checks"
   {
     nativeBuildInputs = [ pythonWithTomlkit ];

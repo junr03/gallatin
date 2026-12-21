@@ -5,9 +5,6 @@
 }:
 let
   listings = import ../../shared/zsh/listing-aliases.nix;
-  aliases = {
-    agents = "tmux new-session -A -s agents";
-  };
   environment = ''
     # Old installers leave binaries in ~/.local/bin. The Nix profile owns
     # managed commands; preserve that directory only as a fallback.
@@ -18,14 +15,12 @@ in
   imports = [
     ../../shared/git/home-manager.nix
     ../../shared/ssh/home-manager.nix
-    ../../shared/tmux/home-manager.nix
   ];
   gallatin.git.enable = true;
   gallatin.ssh.enable = true;
-  gallatin.tmux.enable = true;
   programs.bash = {
     enable = true;
-    shellAliases = aliases // {
+    shellAliases = {
       ll = "ls -alF";
       la = "ls -A";
       l = "ls -CF";
@@ -35,7 +30,7 @@ in
   };
   programs.zsh = {
     enable = true;
-    shellAliases = aliases // {
+    shellAliases = {
       # The Ubuntu overlay also assigns Bash's ls flags to these Zsh aliases.
       # Keep those flags away from eza until the overlay drops its definitions.
       l = lib.mkForce "command ls -CF";
@@ -52,20 +47,6 @@ in
   programs.mise.enable = true;
   programs.gh = {
     gitCredentialHelper.enable = true;
-  };
-  home.file.".tmux.conf".text = lib.mkDefault "source-file ~/.config/tmux/tmux.conf\n";
-  programs.tmux = {
-    enable = true;
-    mouse = true;
-    historyLimit = 100000;
-    baseIndex = 1;
-    extraConfig = lib.mkDefault ''
-      setw -g pane-base-index 1
-      set -g status-interval 5
-      set -g status-left '#S '
-      set -g status-right '%Y-%m-%d %H:%M '
-      bind r source-file ~/.tmux.conf \; display-message "tmux config reloaded"
-    '';
   };
   programs.ssh = {
     enable = true;

@@ -1,5 +1,5 @@
 { pkgs, rex }:
 {
-  codex = pkgs.codex;
+  inherit (pkgs) codex rust-bin;
   rex-personal = rex.packages.x86_64-linux.default;
 }

@@ -28,7 +28,7 @@ inputs@{
             familyPackages.opnixModule
             {
               _module.args.electricpeakOpnix = familyPackages.opnix;
-              nixpkgs.overlays = [ inputs.codex-cli-nix.overlays.default ];
+              nixpkgs.overlays = [ inputs.rust-overlay.overlays.default inputs.codex-cli-nix.overlays.default ];
             }
             home-manager.nixosModules.home-manager
             {

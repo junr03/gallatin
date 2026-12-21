@@ -12,7 +12,6 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
@@ -21,17 +20,14 @@ let
       name = claude-code;
       unfree = true;
     }
-    { name = self.packages.${pkgs.stdenv.hostPlatform.system}.codex; }
     { name = compose2nix; }
     { name = isd; }
-    { name = jq; }
     { name = lazydocker; }
     # Not in nixpkgs; see packages/plaid-cli.nix.
     {
       name = pkgs.callPackage ../packages/plaid-cli.nix { };
       unfree = true;
     }
-    { name = tree; }
   ];
 in
 {

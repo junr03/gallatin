@@ -132,16 +132,10 @@ in
     determinateNixd.garbageCollector.strategy = "automatic";
   };
 
-  # Load configuration that is shared across systems
-  environment.systemPackages =
-    with pkgs;
-    [
-      (callPackage ../../shared/rename-picture/rename-picture.nix { })
-    ]
-    ++ import ./packages.nix {
-      inherit lib pkgs;
-      profiles = hostProfileLineage;
-    };
+  environment.systemPackages = import ./packages.nix {
+    inherit lib pkgs;
+    profiles = hostProfileLineage;
+  };
 
   services.gallatin.githubActionsRunners.blacktail-macos = lib.mkIf (hostProfileName == "runner") (
     { enable = true; } // (hostProfile.runner or (throw "runner profile requires private runner settings"))

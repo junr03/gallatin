@@ -1,6 +1,5 @@
 {
   lib,
-  pkgs,
   ...
 }:
 {
@@ -22,6 +21,5 @@
     gallatin.zsh.enable = true;
     targets.genericLinux.enable = true;
     programs.home-manager.enable = true;
-    home.packages = [ (pkgs.callPackage ../../shared/rename-picture/rename-picture.nix { }) ];
   };
 }

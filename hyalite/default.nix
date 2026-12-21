@@ -4,7 +4,7 @@ let
   system = "x86_64-linux";
   pkgs = import nixpkgs {
     inherit system;
-    overlays = [ inputs.codex-cli-nix.overlays.default ];
+    overlays = [ inputs.rust-overlay.overlays.default inputs.codex-cli-nix.overlays.default ];
     config.allowUnfreePredicate = import ../shared/packages/unfree-predicate.nix { lib = nixpkgs.lib; names = [ "rex" ]; };
   };
   gallatin = inputs.self.outPath;
@@ -32,7 +32,10 @@ in
     imports = [ ./modules ];
     _module.args = {
       inherit gallatin;
-      hyalitePackages = (import ./packages { inherit pkgs rex; }) // {
+      hyalitePackages = (import ./packages {
+        inherit rex;
+        pkgs = pkgs.extend inputs.rust-overlay.overlays.default;
+      }) // {
         codex = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.codex;
       };
     };

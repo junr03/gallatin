@@ -4,6 +4,5 @@
   "flighty" = 1358823008;
   "infuse" = 1136220934;
   "okta-verify" = 490179405;
-  "photomator" = 1444636541;
   "xcode" = 497799835;
 }
