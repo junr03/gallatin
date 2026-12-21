@@ -1,14 +1,12 @@
 # Shared Home Manager defaults
 
-Import `shared/user/home-manager.nix` to register all three modules, or import
-`shared/git/home-manager.nix`, `shared/ssh/home-manager.nix`, or
-`shared/tmux/home-manager.nix` and enable the corresponding `gallatin.git`,
-`gallatin.ssh`, or `gallatin.tmux` option. Each module uses `mkDefault` so a
-consumer can override individual settings. Git defaults to the main branch and
-rebase on pull; SSH enables Home Manager without its historical implicit config;
-tmux enables mouse support. Identity, signing, SSH agents and hosts, tmux
-plugins, prefixes, and history remain family configuration. Electricpeak imports
-only SSH defaults because its Git configuration deliberately sets identity only.
+Import `shared/user/home-manager.nix` to register both modules, or import
+`shared/git/home-manager.nix` and `shared/ssh/home-manager.nix` individually.
+Enable `gallatin.git` or `gallatin.ssh` for the defaults you want. Each module
+uses `mkDefault` so a consumer can override individual settings. Git defaults
+to the main branch and rebase on pull. SSH disables Home Manager's historical
+implicit settings. Each family configures identity, signing, SSH agents and hosts.
 
-Blacktail imports Git and SSH. Hyalite also imports tmux. The root check
-runs `tests.nix` on each system to verify the defaults and family overrides.
+Blacktail and Hyalite import Git and SSH. Electricpeak imports only SSH because
+its Git configuration sets identity only. The root check runs `tests.nix` on
+each system to verify the defaults and family overrides.

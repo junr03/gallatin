@@ -7,8 +7,10 @@ Electricpeak install the list as system packages. Hyalite installs it in Home
 Manager and passes Gallatin's Codex package explicitly so the exported module
 also works with a host package set that lacks Gallatin's overlay.
 
-Blacktail and Hyalite set `workstation = true` to include GnuPG, pkg-config,
-ShellCheck, wget, and zip. Electricpeak keeps the smaller base list.
+The `workstation` flag adds five tools to the base list. Blacktail and Hyalite
+both set it to `true` because they already use GnuPG, pkg-config, ShellCheck,
+wget, and zip. Electricpeak uses the default (`false`). The flag only affects
+this package list. It leaves the selected family and profile unchanged.
 
 Shared Zsh uses eza for `ls` (directories first), `ll` (long listing with Git
 status), `la` (also show hidden files), and `lt` (a two-level tree).
