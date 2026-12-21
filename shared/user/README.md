@@ -10,5 +10,5 @@ tmux enables mouse support. Identity, signing, SSH agents and hosts, tmux
 plugins, prefixes, and history remain family configuration. Electricpeak imports
 only SSH defaults because its Git configuration deliberately sets identity only.
 
-Blacktail and Hyalite consume these modules. `tests.nix` evaluates defaults and
-family overrides using Home Manager; the root check builds it for each system.
+Blacktail imports Git and SSH. Hyalite also imports tmux. The root check
+runs `tests.nix` on each system to verify the defaults and family overrides.

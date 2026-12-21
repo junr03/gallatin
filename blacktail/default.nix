@@ -48,6 +48,7 @@ let
               "homebrew/homebrew-core" = homebrew-core;
               "homebrew/homebrew-cask" = homebrew-cask;
               "homebrew/homebrew-bundle" = homebrew-bundle;
+              # Keep the formula available until brew bundle has uninstalled Plaid on existing Macs.
               "plaid/homebrew-plaid-cli" = homebrew-plaid-cli;
               "junr03/homebrew-blacktail" = "${./.}";
               "saffsanity/homebrew-sill" = sillTap;

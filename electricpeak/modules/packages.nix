@@ -12,7 +12,6 @@
   config,
   lib,
   pkgs,
-  self,
   ...
 }:
 let
@@ -21,7 +20,6 @@ let
       name = claude-code;
       unfree = true;
     }
-    { name = self.packages.${pkgs.stdenv.hostPlatform.system}.codex; }
     { name = compose2nix; }
     { name = isd; }
     { name = jq; }

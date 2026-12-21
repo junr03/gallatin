@@ -5,7 +5,11 @@
 }:
 {
   home.packages =
-    (import ../../shared/base-packages { inherit pkgs; })
+    (import ../../shared/base-packages {
+      inherit pkgs;
+      inherit (hyalitePackages) codex;
+      workstation = true;
+    })
     ++ (with pkgs; [
       awscli2
       aws-iam-authenticator
@@ -16,19 +20,11 @@
       jq
       htop
       tree
-      shellcheck
       rsync
-      gnupg
-      zip
       zstd
       less
       nettools
       bubblewrap
-      wget
-      pkg-config
     ])
-    ++ (with hyalitePackages; [
-      codex
-      rex-personal
-    ]);
+    ++ [ hyalitePackages.rex-personal ];
 }

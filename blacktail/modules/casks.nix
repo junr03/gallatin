@@ -25,22 +25,14 @@ select {
       profiles = [ "work" ];
     }
     { name = "google-drive"; }
-    { name = "greycard"; }
-    { name = "inkdrop"; }
     { name = "insta360-link-controller"; }
     { name = "junr03/homebrew-blacktail/muse"; }
     { name = "junr03/homebrew-blacktail/nuphy-io"; }
     { name = "microsoft-office"; }
     { name = "microsoft-teams"; }
-    { name = "monitorcontrol"; }
     { name = "notion"; }
     { name = "notion-cli"; }
     { name = "notion-calendar"; }
-    { name = "obsidian"; }
-    {
-      name = "postico";
-      profiles = [ "work" ];
-    }
     { name = "raycast"; }
     { name = "reader"; }
     { name = "rex-app"; }

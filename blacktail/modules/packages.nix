@@ -16,14 +16,10 @@ select {
     { name = fastfetch; }
     { name = openssh; }
     { name = sqlite; }
-    { name = wget; }
-    { name = zip; }
-    { name = codex; }
     { name = pre-commit; }
     { name = nil; }
 
     # Security tools
-    { name = gnupg; }
     { name = libfido2; }
 
     # Media-related packages
@@ -35,8 +31,6 @@ select {
 
     # Text and terminal utilities
     { name = nixfmt; }
-    { name = shellcheck; }
-    { name = tmuxinator; }
 
     # Python packages
     { name = python3; }
@@ -49,7 +43,6 @@ select {
       };
     }
     { name = rust-analyzer-unwrapped; }
-    { name = pkg-config; }
   ];
 }
-++ import ../../shared/base-packages { inherit pkgs; }
+++ import ../../shared/base-packages { inherit pkgs; workstation = true; }
