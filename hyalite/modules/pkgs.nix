@@ -7,21 +7,12 @@
   home.packages =
     (import ../../shared/base-packages {
       inherit pkgs;
-      inherit (hyalitePackages) codex;
+      inherit (hyalitePackages) codex rust-bin;
     })
     ++ (with pkgs; [
-      awscli2
       aws-iam-authenticator
       argocd
-      uv
-      prek
-      git-spice
-      jq
       htop
-      tree
-      rsync
-      zstd
-      less
       nettools
       bubblewrap
     ])
