@@ -688,6 +688,7 @@
         "rex-snapshot": "rex-snapshot",
         "rust-overlay": "rust-overlay",
         "sillTap": "sillTap",
+        "slackRexTap": "slackRexTap",
         "system-manager": "system-manager"
       }
     },
@@ -724,6 +725,22 @@
       "original": {
         "owner": "Saffsanity",
         "repo": "homebrew-sill",
+        "type": "github"
+      }
+    },
+    "slackRexTap": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797826352,
+        "narHash": "sha256-tumeq8ZUOW5zIdlisKHKtaMGb4HnNRJzzW5ym1cx4vY=",
+        "owner": "kvkenyon",
+        "repo": "slack-rex",
+        "rev": "131524824f30d46ec135d8b812a0f53295ffb86c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kvkenyon",
+        "repo": "slack-rex",
         "type": "github"
       }
     },

@@ -29,6 +29,10 @@
       url = "github:Saffsanity/homebrew-sill";
       flake = false;
     };
+    slackRexTap = {
+      url = "github:kvkenyon/slack-rex";
+      flake = false;
+    };
     homebrew-bundle = {
       url = "github:homebrew/homebrew-bundle";
       flake = false;

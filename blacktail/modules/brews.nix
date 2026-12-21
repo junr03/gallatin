@@ -20,6 +20,7 @@ select {
       name = "jira-cli";
       profiles = [ "work" ];
     }
+    { name = "kvkenyon/slack-rex/slack-rex"; }
     { name = "libimobiledevice"; }
     {
       name = "libpq";
