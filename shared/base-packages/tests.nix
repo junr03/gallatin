@@ -1,9 +1,9 @@
 { self, pkgs }:
 let
   lib = pkgs.lib;
-  contains = { pkgs, workstation ? false }: packages:
+  contains = packageSet: packages:
     let
-      expected = import ./. { inherit pkgs workstation; };
+      expected = import ./. { pkgs = packageSet; };
       installed = map toString packages;
     in
     lib.all (package: builtins.elem (toString package) installed) expected;
@@ -16,10 +16,10 @@ let
 in
 assert lib.all (name:
   let host = darwin name; in
-  contains { inherit (host) pkgs; workstation = true; } host.config.environment.systemPackages
+  contains host.pkgs host.config.environment.systemPackages
 ) [ "personal" "work" "runner" ];
-assert contains { inherit (nixos) pkgs; } nixos.config.environment.systemPackages;
+assert contains nixos.pkgs nixos.config.environment.systemPackages;
 assert lib.all (home:
-  contains { inherit (home) pkgs; workstation = true; } home.config.home.packages
+  contains home.pkgs home.config.home.packages
 ) [ hyalite noEditor ];
 pkgs.runCommand "common-base-packages" { } "touch $out"

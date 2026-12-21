@@ -8,7 +8,6 @@
     (import ../../shared/base-packages {
       inherit pkgs;
       inherit (hyalitePackages) codex;
-      workstation = true;
     })
     ++ (with pkgs; [
       awscli2

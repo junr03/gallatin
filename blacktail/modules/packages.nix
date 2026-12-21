@@ -45,4 +45,4 @@ select {
     { name = rust-analyzer-unwrapped; }
   ];
 }
-++ import ../../shared/base-packages { inherit pkgs; workstation = true; }
+++ import ../../shared/base-packages { inherit pkgs; }

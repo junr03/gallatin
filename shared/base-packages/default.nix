@@ -1,7 +1,6 @@
 {
   pkgs,
   codex ? pkgs.codex,
-  workstation ? false,
 }:
 with pkgs;
 [
@@ -11,13 +10,11 @@ with pkgs;
   eza
   fd
   git
-  ripgrep
-  unzip
-]
-++ lib.optionals workstation [
   gnupg
   pkg-config
+  ripgrep
   shellcheck
+  unzip
   wget
   zip
 ]
