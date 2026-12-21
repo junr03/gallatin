@@ -98,7 +98,7 @@
           let pkgs = nixpkgs.legacyPackages.${system}; in {
             public = pkgs.mkShell {
               packages = with pkgs; [
-                (python3.withPackages (p: [ p.tomlkit ]))
+                (python3.withPackages (p: [ p.rich p.tomlkit ]))
                 ruby git actionlint gitleaks shellcheck
               ];
             };

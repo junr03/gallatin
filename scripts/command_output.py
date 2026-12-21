@@ -2,8 +2,10 @@
 from collections import deque
 import codecs
 import errno
+from importlib.util import find_spec
 import os
 from pathlib import Path
+import re
 import selectors
 import shlex
 import signal
@@ -11,6 +13,71 @@ import subprocess
 import sys
 import tempfile
 import time
+
+
+def activity_description(line):
+    """Extract known activities without echoing arbitrary diagnostics or URLs."""
+    line = re.sub(r'\x1b\[[0-9;]*m', '', line).strip()
+    nix = re.match(r"(building|copying path) '/nix/store/[a-z0-9]{32}-([A-Za-z0-9+._?=-]+)'", line)
+    if nix:
+        verb = 'Building' if nix[1] == 'building' else 'Copying'
+        return f'{verb} {nix[2].removesuffix(".drv")}'
+    if line.startswith("unpacking '"):
+        return 'Unpacking Nix input'
+    if line in ('setting up Homebrew prefixes...', 'Homebrew bundle...'):
+        return 'Updating Homebrew packages'
+    if line.startswith('==> Fetching downloads for:'):
+        return 'Downloading Homebrew packages'
+    download = re.match(r'✔\ufe0e? (?:Cask|Formula|Bottle) ([\w@.+-]+) \(', line)
+    if download:
+        return f'Homebrew · Downloaded {download[1]}'
+    brew = re.fullmatch(r'==> (Installing|Upgrading|Reinstalling) (?:Cask )?([\w@.+-]+(?:/[\w@.+-]+){0,2})', line)
+    if brew:
+        return f'Homebrew · {brew[1]} {brew[2]}'
+    if line.startswith('Activating home-manager configuration for '):
+        return 'Activating Home Manager'
+    step = re.fullmatch(r'Activating ([a-zA-Z][a-zA-Z0-9_-]*)', line)
+    if step:
+        return {
+            'installNpmPackages': 'Installing npm packages',
+            'lazyvimPlugins': 'Updating Neovim plugins',
+        }.get(step[1], f'Activating {step[1]}')
+    return None
+
+
+class Activity:
+    """One transient terminal row. Wait for actual work before drawing over sudo or SSH."""
+
+    def __init__(self):
+        from rich.progress import Progress, SpinnerColumn, TextColumn, TimeElapsedColumn
+
+        self.progress = Progress(
+            SpinnerColumn(), TimeElapsedColumn(), TextColumn('{task.description}', markup=False),
+            transient=True, redirect_stdout=False, redirect_stderr=False,
+        )
+        self.task = None
+        self.pending = {'stdout': '', 'stderr': ''}
+
+    def show(self, description):
+        if self.task is None:
+            self.task = self.progress.add_task(description, total=None)
+            self.progress.start()
+        else:
+            self.progress.update(self.task, description=description)
+
+    def feed(self, stream, text):
+        # Reads can split lines or combine several. Keep the two streams separate.
+        lines = (self.pending[stream] + text.replace('\r', '\n')).split('\n')
+        fragment = lines.pop()
+        self.pending[stream] = fragment if len(fragment) < 4096 else ''
+        for line in reversed(lines):
+            description = activity_description(line)
+            if description:
+                self.show(description)
+                break
+
+    def stop(self):
+        self.progress.stop()
 
 
 class Reporter:
@@ -47,10 +114,16 @@ class Reporter:
         self.log.flush()
         tail = deque(maxlen=40)
         captured = []
+        executable = os.path.basename(str(command[0]))
+        live = not self.verbose and sys.stdout.isatty() and os.environ.get('TERM') not in ('dumb', 'unknown')
+        # The Nix wrapper provides Rich. A bare checkout can still use plain output.
+        activity = Activity() if live and find_spec('rich') else None
         # Inherit stdin and the controlling terminal: sudo/SSH can still prompt
         # on /dev/tty, without capturing passwords in the output log.
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
             try:
+                if activity and executable == 'nix':
+                    activity.show('Evaluating Nix configuration')
                 with selectors.DefaultSelector() as streams:
                     for name in ('stdout', 'stderr'):
                         streams.register(getattr(process, name), selectors.EVENT_READ,
@@ -71,7 +144,9 @@ class Reporter:
                                 tail.extend(text.splitlines())
                                 if self.verbose:
                                     print(text, end='', file=sys.stderr, flush=True)
-                        if os.path.basename(str(command[0])) != 'sudo' and time.monotonic() >= next_update:
+                                elif activity:
+                                    activity.feed(name, text)
+                        if not activity and executable != 'sudo' and time.monotonic() >= next_update:
                             print(f'  Still working: {label.lower()} (details in log)', flush=True)
                             next_update = time.monotonic() + 15
                 status = process.wait()
@@ -79,6 +154,9 @@ class Reporter:
                 process.terminate()
                 process.wait()
                 raise
+            finally:
+                if activity:
+                    activity.stop()
         if status:
             print(f'{label} failed (exit {status}).', file=sys.stderr, flush=True)
             if not self.verbose:

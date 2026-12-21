@@ -24,13 +24,20 @@ configuration each and reject those overrides. `--example` and `--production`
 select public examples or private configurations. `--dry-run` prints targets
 without fetching or building.
 
-`check`, `build`, `switch`, and `rollback` show short phase updates.
+`check`, `build`, `switch`, and `rollback` show short phase updates. In an
+interactive terminal, one line updates in place with a spinner, elapsed time
+and the latest activity Gallatin recognizes. For example, during a switch
+you might see `⠹ 0:01:24 Homebrew · Installing slack-rex`. The line clears
+when the phase ends. If a tool buffers its output, the last activity stays
+visible until the next update. The timer continues even if the tool stalls.
+
 Homebrew, npm, Neovim, Nix diagnostics and command details go to the printed log
 under `$XDG_STATE_HOME/gallatin/logs` (default `~/.local/state/gallatin/logs`).
-Logs are owner-readable only and may contain private configuration details;
-review them before sharing. On failure, the last diagnostic lines are also
+Logs are owner-readable only and may contain private configuration details.
+Review them before sharing. On failure, the last diagnostic lines are also
 printed, and the command exits unsuccessfully. Sudo and SSH authentication
-prompts remain interactive. Long phases report progress every 15 seconds.
+prompts remain interactive. Redirected output keeps the 15-second reminders
+for commands that run without sudo.
 
 For full live output, use `nix run .#switch -- --verbose` (also supported by
 the other commands above). Logs are retained until you remove them. Nix may
