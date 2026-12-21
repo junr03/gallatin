@@ -3,6 +3,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import pty
 import stat
 import subprocess
 import sys
@@ -30,6 +31,9 @@ class CommandOutputTest(unittest.TestCase):
             '==> Fetching downloads for: awscli and slack-rex': 'Downloading Homebrew packages',
             '✔︎ Bottle awscli (1.0)': 'Homebrew · Downloaded awscli',
             '\x1b[32m==>\x1b[0m Installing Cask reader': 'Homebrew · Installing reader',
+            '==> Uninstalling Cask reader': 'Cleaning up Homebrew packages (sudo may prompt)',
+            'Uninstalling awscli... (13,502 files, 140MB)': 'Cleaning up Homebrew packages (sudo may prompt)',
+            'Uninstalled 42 formulae': 'Cleaning up Homebrew packages (sudo may prompt)',
             'Activating home-manager configuration for private-user': 'Activating Home Manager',
             'Activating installNpmPackages': 'Installing npm packages',
             'Activating lazyvimPlugins': 'Updating Neovim plugins',
@@ -132,6 +136,43 @@ class CommandOutputTest(unittest.TestCase):
                     report.run(['sudo'], label='Selecting system generation')
                 self.assertEqual(stream.getvalue(), 'Selecting system generation...\nSelecting system generation: done.\n')
             report.close()
+
+    def test_nested_sudo_prompt_survives_homebrew_cleanup(self):
+        # The nested command writes directly to the terminal after progress has started.
+        with tempfile.TemporaryDirectory() as root:
+            sudo = Path(root) / 'sudo'
+            sudo.write_text("""#!/bin/sh
+echo 'Homebrew bundle...'
+echo '==> Upgrading notion-cli'
+sleep 0.2
+echo 'Uninstalling awscli... (123 files, 4MB)'
+echo 'Uninstalled 42 formulae'
+sleep 0.2
+printf 'Password: ' >&0
+sleep 0.3
+""")
+            sudo.chmod(0o755)
+            code = ('import sys; from command_output import Reporter; '
+                    'r = Reporter(); r.run([sys.argv[1]]); r.close()')
+            master, slave = pty.openpty()
+            try:
+                subprocess.run([sys.executable, '-c', code, str(sudo)], cwd=SCRIPT.parent,
+                               check=True, timeout=10,
+                               stdin=slave, stdout=slave, stderr=slave,
+                               env=os.environ | {'XDG_STATE_HOME': root, 'TERM': 'xterm'})
+                os.set_blocking(master, False)
+                with os.fdopen(master, 'rb', closefd=False) as terminal:
+                    text = terminal.read().decode()
+            finally:
+                os.close(master)
+                os.close(slave)
+            self.assertIn('Password: ', text)
+            self.assertNotIn('\x1b', text)
+            self.assertIn('Updating Homebrew packages', text)
+            self.assertNotIn('notion-cli', text)
+            self.assertEqual(text.count('Cleaning up Homebrew packages'), 1)
+            self.assertLess(text.index('Cleaning up Homebrew packages'), text.index('Password: '))
+            self.assertNotIn('Password:', next(Path(root).rglob('*.log')).read_text())
 
     def test_child_inherits_stdin_without_logging_it(self):
         with tempfile.TemporaryDirectory() as root:

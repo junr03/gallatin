@@ -25,11 +25,13 @@ select public examples or private configurations. `--dry-run` prints targets
 without fetching or building.
 
 `check`, `build`, `switch`, and `rollback` show short phase updates. In an
-interactive terminal, one line updates in place with a spinner, elapsed time
-and the latest activity Gallatin recognizes. For example, during a switch
-you might see `⠹ 0:01:24 Homebrew · Installing slack-rex`. The line clears
-when the phase ends. If a tool buffers its output, the last activity stays
-visible until the next update. The timer continues even if the tool stalls.
+interactive terminal, builds show a spinner, elapsed time and the latest
+recognized activity on one line. The timer keeps running if a tool buffers
+output or stalls.
+
+During commands run through sudo, Gallatin prints a few fixed updates such
+as `Cleaning up Homebrew packages (sudo may prompt)`. This keeps password
+prompts visible even when a tool asks again partway through activation.
 
 Homebrew, npm, Neovim, Nix diagnostics and command details go to the printed log
 under `$XDG_STATE_HOME/gallatin/logs` (default `~/.local/state/gallatin/logs`).
