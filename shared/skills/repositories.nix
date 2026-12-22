@@ -6,6 +6,13 @@
     };
     directories = [ "skills" ];
   };
+  diagram-design = {
+    source = builtins.fetchGit {
+      url = "https://github.com/cathrynlavery/diagram-design.git";
+      rev = "aadb0331b392a43329d6bae45f5976e22a519a24";
+    };
+    directories = [ "skills" ];
+  };
   junr03 = {
     source = builtins.fetchGit {
       url = "https://github.com/junr03/skills.git";

@@ -3,6 +3,7 @@
 Import this Home Manager module on macOS or Linux to install the shared skill
 list under `~/.agents/skills`. It includes pinned sources for
 [Cloudflare](https://github.com/cloudflare/skills),
+[Diagram Design](https://github.com/cathrynlavery/diagram-design),
 [junr03/skills](https://github.com/junr03/skills),
 [mattpocock/skills](https://github.com/mattpocock/skills), and
 [Philosopher](https://github.com/frypan05/philosopher-OKF). Gallatin's Codex
