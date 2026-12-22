@@ -95,6 +95,7 @@ assert sharedFiles ? ".agents/skills/cloudflare";
 assert sharedFiles ? ".agents/skills/cloudflare-one";
 assert sharedFiles ? ".agents/skills/cf-cli";
 assert sharedFiles ? ".agents/skills/wrangler";
+assert sharedFiles ? ".agents/skills/diagram-design";
 assert sharedFiles ? ".agents/skills/tdd";
 assert sharedFiles ? ".agents/skills/philosopher";
 assert builtins.pathExists (sharedFiles.".agents/skills/philosopher".source + "/okf/core/workflow.md");
