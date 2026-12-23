@@ -66,6 +66,13 @@ in
     };
   };
 
-  services.rex.enable = true;
+  services.rex = {
+    enable = true;
+    tailscale = {
+      enable = true;
+      # Rex keys the saved Tailscale identity by hostname.
+      hostname = "electricpeak-rex";
+    };
+  };
   services.ssh-agent.enable = true;
 }

@@ -116,8 +116,14 @@ class CommandsTest(unittest.TestCase):
         assemble.chmod(0o755)
         binary = self.root / 'bin'
         binary.mkdir()
+        scope = binary / 'systemd-run'
+        scope.write_text('#!/usr/bin/env python3\nimport os,sys\n'
+                         'args = sys.argv[sys.argv.index("--") + 1:]\n'
+                         'os.execv(args[0], args)\n')
+        scope.chmod(0o755)
         nix = binary / 'nix'
         nix.write_text('#!/usr/bin/env python3\nimport os,pathlib,sys\n'
+                       'assert os.environ["GALLATIN_SYSTEMD_SCOPE"] == "1"\n'
                        'pathlib.Path(os.environ["NIX_LOG"]).write_text(" ".join(sys.argv[1:]))\n'
                        'sys.exit(1)\n')
         nix.chmod(0o755)

@@ -91,6 +91,11 @@ class ActivationTest(unittest.TestCase):
         selection = {'family': 'electricpeak', 'profile': 'server', 'host': None, 'username': None}
         before = {'system': '/nix/store/last-good'}
         new = '/nix/store/fixed-system'
+        services = [
+            ['systemctl', '--user', 'daemon-reload'],
+            ['systemctl', '--user', 'restart', 'rex.service'],
+            ['systemctl', '--user', 'is-active', '--quiet', 'rex.service'],
+        ]
         for status in ('failed', 'activating', 'rolling-back'):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}):
                 activation.save({'selection': selection, 'previous': before, 'status': status})
@@ -102,9 +107,13 @@ class ActivationTest(unittest.TestCase):
                     self.assertEqual([call.args[0] for call in execute.call_args_list], [
                         ['sudo', '-H', 'nix-env', '--profile', '/nix/var/nix/profiles/system', '--set', new],
                         ['sudo', '-H', new + '/bin/switch-to-configuration', 'switch'],
-                    ])
+                    ] + services)
+                    execute.reset_mock()
                     activation.rollback(selection)
-                    execute.assert_called_with(['sudo', '-H', before['system'] + '/bin/switch-to-configuration', 'switch'])
+                    self.assertEqual([call.args[0] for call in execute.call_args_list], [
+                        ['sudo', '-H', 'nix-env', '--profile', '/nix/var/nix/profiles/system', '--set', before['system']],
+                        ['sudo', '-H', before['system'] + '/bin/switch-to-configuration', 'switch'],
+                    ] + services)
 
     def test_legacy_profile_is_used_when_xdg_directory_has_no_generation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -141,14 +150,13 @@ class ActivationTest(unittest.TestCase):
                 ['systemctl', '--user', 'is-active', '--quiet', 'rex.service'],
             ])
 
-    def test_hyalite_detaches_before_restarting_rex(self):
-        events = []
-        def execute(command):
-            events.append(command)
-        with patch.object(activation, 'execute', side_effect=execute), \
-                patch.object(activation, 'before_service_restart', side_effect=lambda: events.append('detach')):
-            activation.activate_services('hyalite')
-        self.assertLess(events.index('detach'), events.index(['systemctl', '--user', 'restart', 'rex.service']))
+    def test_linux_detaches_before_restarting_rex(self):
+        for family in ('electricpeak', 'hyalite'):
+            events = []
+            with self.subTest(family=family), patch.object(activation, 'execute', side_effect=events.append), \
+                    patch.object(activation, 'before_service_restart', side_effect=lambda: events.append('detach')):
+                activation.activate_services(family)
+                self.assertLess(events.index('detach'), events.index(['systemctl', '--user', 'restart', 'rex.service']))
 
     def test_hyalite_switch_finishes_service_activation(self):
         selection = {'family': 'hyalite', 'profile': 'ubuntu'}
