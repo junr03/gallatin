@@ -3,6 +3,7 @@ let
   lib = pkgs.lib;
   system = pkgs.stdenv.hostPlatform.system;
   official = self.packages.${system}.codex;
+  rexPreview = self.inputs.rex.packages.${system}.default;
   upstream = self.inputs.codex-cli-nix.packages.${system}.default;
   hasPackage = package: packages: builtins.any (candidate: toString candidate == toString package) packages;
   managed = home:
@@ -34,6 +35,8 @@ let
   linuxChecks =
     hasPackage official (electricpeak.environment.systemPackages ++ electricpeakHome.home.packages)
     && hasPackage official hyalite.home.packages
+    && hasPackage rexPreview electricpeakHome.home.packages
+    && hasPackage rexPreview hyalite.home.packages
     && managed electricpeakHome
     && managed hyalite
     && electricpeak.electricpeak.unfreePackages == electricpeak.gallatin.unfreePackages

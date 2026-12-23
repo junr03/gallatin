@@ -71,7 +71,7 @@ in
   checks.${system} = {
     blacktail-profile-packages = import ./tests/profile-packages.nix { inherit lib pkgs; };
     blacktail-profiles = import ./tests/profiles.nix { inherit lib pkgs; };
-    blacktail-npm = import ./tests/npm.nix { inherit home-manager pkgs; };
-    blacktail-editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex; };
+    blacktail-npm = import ./tests/npm.nix { inherit home-manager pkgs; inherit (inputs) self; };
+    blacktail-editor = import ./tests/editor.nix { inherit home-manager pkgs; inherit (inputs) rex self; };
   } // lib.mapAttrs' (name: configuration: lib.nameValuePair "${name}-system" configuration.system) examples;
 }

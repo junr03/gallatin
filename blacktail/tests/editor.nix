@@ -2,13 +2,14 @@
   home-manager,
   pkgs,
   rex,
+  self,
 }:
 let
   username = "editor-test";
   host = import ../modules/home-manager.nix {
     config.users.users.${username}.home = "/Users/${username}";
     config.homebrew.prefix = "/opt/homebrew";
-    inherit pkgs rex;
+    inherit pkgs rex self;
     inherit (pkgs) lib;
     hostProfile = {
       inherit username;

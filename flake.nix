@@ -50,7 +50,6 @@
       flake = false;
     };
     rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
-    rex-snapshot.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
     electricpeak-services = {
       url = "github:junr03/electricpeak-services";
       inputs.gallatin = {
@@ -74,7 +73,7 @@
       inherit (nixpkgs) lib;
       families = [
         (import ./blacktail inputs)
-        (import ./electricpeak (inputs // { rex = inputs.rex-snapshot; }))
+        (import ./electricpeak inputs)
         (import ./hyalite inputs)
       ];
       systems = [
