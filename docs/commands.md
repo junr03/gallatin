@@ -100,8 +100,12 @@ A switch can run from a Rex PTY and may interrupt that session if NixOS
 restarts Rex.
 
 Hyalite reloads the user service manager, starts the keepalive timer and Rex
-socket, restarts Rex, and verifies both services as part of `switch` and
-`rollback`. When invoked from Rex, Gallatin continues activation in a transient
+socket, restarts Rex, and verifies the socket and service during `switch` and
+`rollback`. Hyalite starts Rex with `--tailscale` so its embedded Tailscale node
+comes back on every restart. On first use, run `rex server status` for the
+sign-in link.
+
+When invoked from Rex, Gallatin continues activation in a transient
 user scope while Rex restarts. The Rex PTY disconnects; the operation log and
 final status remain available after reconnecting. See [operations.md](operations.md)
 for activation checks and application-data recovery.
