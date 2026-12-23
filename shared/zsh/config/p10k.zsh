@@ -48,9 +48,9 @@
   typeset -g POWERLEVEL9K_PROMPT_ADD_NEWLINE=true
 
   # Green prompt symbol if the last command succeeded.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS}_FOREGROUND=002
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS}_FOREGROUND=green
   # Red prompt symbol if the last command failed.
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS}_FOREGROUND=001
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS}_FOREGROUND=red
   # Default prompt symbol.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_{OK,ERROR}_VIINS_CONTENT_EXPANSION='❯'
   # Prompt symbol in command vi mode.
@@ -60,14 +60,18 @@
   # Prompt symbol in overwrite vi mode is the same as in command mode.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_OVERWRITE_STATE=false
 
-  # Grey Python Virtual Environment.
-  typeset -g POWERLEVEL9K_VIRTUALENV_FOREGROUND=007
+  # Python virtual environment.
+  typeset -g POWERLEVEL9K_VIRTUALENV_FOREGROUND=white
   # Don't show Python version.
   typeset -g POWERLEVEL9K_VIRTUALENV_SHOW_PYTHON_VERSION=false
   typeset -g POWERLEVEL9K_VIRTUALENV_{LEFT,RIGHT}_DELIMITER=
 
   # Blue current directory.
   typeset -g POWERLEVEL9K_DIR_FOREGROUND=blue
+
+  # Zsh inline escapes only name the first eight colors. Powerlevel10k calls
+  # the terminal’s bright black slot "grey".
+  typeset -g gallatin_grey=8
 
   # Read the active Home Manager link so existing shells follow switches and rollbacks.
   function prompt_gallatin() {
@@ -78,9 +82,9 @@
     fi
     [[ $family == (blacktail|electricpeak|hyalite) ]] || family='%m'
     [[ $revision =~ '^[0-9a-f]{6}$' ]] || revision=''
-    local user_color=7
-    (( EUID )) || user_color=1
-    p10k segment -f 8 -t "%F{$user_color}%n%f%F{8}@%F{yellow}$family%F{8}${revision:+·$revision}%f"
+    local user_color=white
+    (( EUID )) || user_color=red
+    p10k segment -f grey -t "%F{$user_color}%n%f%F{$gallatin_grey}@%F{yellow}$family%F{$gallatin_grey}${revision:+·$revision}%f"
   }
 
   # Show previous command duration only if it's >= 5s.
@@ -89,8 +93,8 @@
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_PRECISION=0
   # Duration format: 1d 2h 3m 4s.
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FORMAT='d h m s'
-  # Yellow previous command duration.
-  typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND=007
+  # Previous command duration.
+  typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND=white
 
   # Branch icon. Set this parameter to '\uF126 ' for the popular Powerline branch icon.
   typeset -g POWERLEVEL9K_VCS_BRANCH_ICON='\uE0A0 '
@@ -100,15 +104,12 @@
   typeset -g POWERLEVEL9K_VCS_UNTRACKED_ICON='?'
 
   # Version control system colors.
-  typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND=2
-  typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND=3
-  typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND=2
-  typeset -g POWERLEVEL9K_VCS_CONFLICTED_FOREGROUND=3
-  typeset -g POWERLEVEL9K_VCS_LOADING_FOREGROUND=8
+  typeset -g POWERLEVEL9K_VCS_CONFLICTED_FOREGROUND=yellow
+  typeset -g POWERLEVEL9K_VCS_LOADING_FOREGROUND=grey
 
   # Nix shell color.
-  typeset -g POWERLEVEL9K_NIX_SHELL_FOREGROUND=0
-  typeset -g POWERLEVEL9K_NIX_SHELL_BACKGROUND=4
+  typeset -g POWERLEVEL9K_NIX_SHELL_FOREGROUND=black
+  typeset -g POWERLEVEL9K_NIX_SHELL_BACKGROUND=blue
 
   # Tip: If you want to see just the icon without "pure" and "impure", uncomment the next line.
   typeset -g POWERLEVEL9K_NIX_SHELL_CONTENT_EXPANSION=
@@ -116,9 +117,9 @@
   function prompt_nix_shell_with_name() {
     if [[ -n "${IN_NIX_SHELL-}" ]]; then
       if [[ "${name-nix-shell}" != nix-shell ]] && [ "${name-shell}" != shell ]; then
-        p10k segment -b 4 -f 15 -r -i NIX_SHELL_ICON -t "$name"
+        p10k segment -b blue -f silver -r -i NIX_SHELL_ICON -t "$name"
       else
-        p10k segment -b 4 -f 15 -r -i NIX_SHELL_ICON
+        p10k segment -b blue -f silver -r -i NIX_SHELL_ICON
       fi
     fi
   }
@@ -137,18 +138,15 @@
 
     if (( $1 )); then
       # Styling for up-to-date Git status.
-      local       meta='%f'     # default foreground
-      local      clean='%002F'   # green foreground
-      local   modified='%003F'  # yellow foreground
-      local  untracked='%004F'   # blue foreground
-      local conflicted='%001F'  # red foreground
+      local       meta='%f'
+      local      clean='%F{green}'
+      local   modified='%F{yellow}'
+      local  untracked='%F{blue}'
+      local conflicted='%F{red}'
     else
       # Styling for incomplete and stale Git status.
-      local       meta='%244F'  # grey foreground
-      local      clean='%244F'  # grey foreground
-      local   modified='%244F'  # grey foreground
-      local  untracked='%244F'  # grey foreground
-      local conflicted='%244F'  # grey foreground
+      local meta="%F{$gallatin_grey}"
+      local clean=$meta modified=$meta untracked=$meta conflicted=$meta
     fi
 
     local res
@@ -226,8 +224,8 @@
   typeset -g POWERLEVEL9K_VCS_{STAGED,UNSTAGED,UNTRACKED,CONFLICTED,COMMITS_AHEAD,COMMITS_BEHIND}_MAX_NUM=-1
 
   # Icon color.
-  typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_COLOR=007
-  typeset -g POWERLEVEL9K_VCS_LOADING_VISUAL_IDENTIFIER_COLOR=008
+  typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_COLOR=white
+  typeset -g POWERLEVEL9K_VCS_LOADING_VISUAL_IDENTIFIER_COLOR=grey
 
   # Show status of repositories of these types. You can add svn and/or hg if you are
   # using them. If you do, your prompt may become slow even when your current directory
@@ -236,9 +234,9 @@
 
   # These settings are used for repositories other than Git or when gitstatusd fails and
   # Powerlevel10k has to fall back to using vcs_info.
-  typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND=002
-  typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND=004
-  typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND=003
+  typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND=green
+  typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND=blue
+  typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND=yellow
 
   ##########################[ end git configuration ]###########################
 
