@@ -13,7 +13,7 @@ The Hyalite snapshot includes the patch from the active Codex adapter branch. Pr
 
 ## Dependency sources
 
-The root lockfile records shared Nixpkgs, Home Manager and platform inputs. System Manager uses its own upstream Nixpkgs for Ubuntu compatibility. Electricpeak uses the snapshot Rex channel. Hyalite uses the Rex preview channel. Blacktail installs the stable `rex-app` Homebrew cask and uses the Rex Home Manager module for configuration without installing a Nix Rex package. The external Electricpeak services source gets the local rename-picture package through its Gallatin input.
+The root lockfile records shared Nixpkgs, Home Manager and platform inputs. System Manager uses its own upstream Nixpkgs for Ubuntu compatibility. Electricpeak and Hyalite share the Rex preview channel. Run `nix flake update rex --refresh` to update both servers together. Blacktail installs the stable `rex-app` Homebrew cask and uses the Rex Home Manager module for configuration without installing a Nix Rex package. The external Electricpeak services source gets the local rename-picture package through its Gallatin input.
 
 OpNix retains its source repository's compatibility pin and client-lifetime patch. Advancing it requires passing the protected-alias preflight and retrieval tests in a Nix sandbox. Persistent-state versions remain family-owned. Ubuntu owns its base OS.
 
