@@ -1,6 +1,7 @@
 {
   home-manager,
   pkgs,
+  self,
 }:
 let
   fakeNode = pkgs.writeShellScriptBin "npm" ''
@@ -13,7 +14,7 @@ let
     hostProfile.username = "npm-test";
     hostProfileLineage = [ ];
     lib = pkgs.lib;
-    inherit pkgs;
+    inherit pkgs self;
     rex = null;
   };
   mkHome =
