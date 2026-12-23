@@ -80,7 +80,7 @@
     [[ $revision =~ '^[0-9a-f]{6}$' ]] || revision=''
     local user_color=7
     (( EUID )) || user_color=1
-    p10k segment -f 8 -t "%F{$user_color}%n%f%F{8}@%F{6}$family%F{8}${revision:+·$revision}%f"
+    p10k segment -f 8 -t "%F{$user_color}%n%f%F{8}@%F{229}$family%F{8}${revision:+·$revision}%f"
   }
 
   # Show previous command duration only if it's >= 5s.
