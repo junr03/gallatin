@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 
+REX_FAMILIES = ('electricpeak', 'hyalite')
 RETRYABLE_FAMILIES = ('blacktail', 'electricpeak')
 command_runner = None
 before_service_restart = None
@@ -85,15 +86,18 @@ def activate(family, layer, path):
 
 
 def activate_services(family):
+    if family not in REX_FAMILIES:
+        return
+    execute(['systemctl', '--user', 'daemon-reload'])
     if family == 'hyalite':
-        execute(['systemctl', '--user', 'daemon-reload'])
         execute(['systemctl', '--user', 'enable', '--now', 'devbox-keepalive.timer'])
         execute(['systemctl', '--user', 'enable', '--now', 'rex.socket'])
-        if before_service_restart is not None:
-            before_service_restart()
-        execute(['systemctl', '--user', 'restart', 'rex.service'])
+    if before_service_restart is not None:
+        before_service_restart()
+    execute(['systemctl', '--user', 'restart', 'rex.service'])
+    if family == 'hyalite':
         execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.socket'])
-        execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'])
+    execute(['systemctl', '--user', 'is-active', '--quiet', 'rex.service'])
 
 
 def switch(selection, built, first_activation=False):

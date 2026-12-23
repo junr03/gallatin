@@ -33,8 +33,9 @@ no recorded generation, review the first-adoption recovery procedure and pass
 ## Verify activation
 
 Check login, shell, packages, editor, secrets, network access and required
-services. Check the active generations. Hyalite switch and rollback commands
-restart Rex and verify its socket and service before they finish. When run from
+services. Check the active generations. Electricpeak and Hyalite restart Rex on
+switch and rollback. Check the version and Tailscale connection with
+`rex server status` after reconnecting. When run from
 Rex, activation continues in a transient user scope so it survives the Rex
 restart; verify the final status and services after reconnecting.
 

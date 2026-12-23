@@ -36,6 +36,8 @@ let
     hasPackage official (electricpeak.environment.systemPackages ++ electricpeakHome.home.packages)
     && hasPackage official hyalite.home.packages
     && hasPackage rexPreview electricpeakHome.home.packages
+    && lib.hasInfix " --tailscale --tailscale-hostname electricpeak-rex"
+      (builtins.head electricpeakHome.systemd.user.services.rex.Service.ExecStart)
     && hasPackage rexPreview hyalite.home.packages
     && managed electricpeakHome
     && managed hyalite

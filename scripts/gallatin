@@ -96,14 +96,15 @@ def main():
             else:
                 print(args.action, family or '', profile or '')
             return 0
-        if (args.action in ('switch', 'rollback') and family == 'hyalite'
+        restarts_rex = args.action in ('switch', 'rollback') and family in activation.REX_FAMILIES
+        if (restarts_rex
                 and not os.environ.get('GALLATIN_SYSTEMD_SCOPE')
                 and (os.environ.get('REX_BIN_DIR') or os.environ.get('INVOCATION_ID'))):
             return run_in_user_scope(args)
         if args.action not in ('update', 'acknowledge-recovery'):
             report = Reporter(args.verbose)
             activation.command_runner = report.run
-            if family == 'hyalite' and args.action in ('switch', 'rollback') and os.environ.get('GALLATIN_SYSTEMD_SCOPE'):
+            if restarts_rex and os.environ.get('GALLATIN_SYSTEMD_SCOPE'):
                 activation.before_service_restart = report.detach
             print(f'Gallatin {args.action}: {family}/{profile}', flush=True)
             print(f'Log: {report.path}', flush=True)

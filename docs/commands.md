@@ -96,14 +96,13 @@ Switching forward to a configuration that declares the tap restores it
 before Homebrew reconciles the installed packages.
 
 Electricpeak uses the standard NixOS system profile and `switch-to-configuration`.
-A switch can run from a Rex PTY and may interrupt that session if NixOS
-restarts Rex.
 
-Hyalite reloads the user service manager, starts the keepalive timer and Rex
-socket, restarts Rex, and verifies the socket and service during `switch` and
-`rollback`. Hyalite starts Rex with `--tailscale` so its embedded Tailscale node
-comes back on every restart. On first use, run `rex server status` for the
-sign-in link.
+On Electricpeak and Hyalite, `switch` and `rollback` reload the user service
+manager, restart Rex and verify that the service is active. Hyalite also
+starts the keepalive timer and starts and verifies the Rex socket.
+Both hosts enable embedded Tailscale on every Rex start. Electricpeak uses
+the existing `electricpeak-rex` node name. On first use, run
+`rex server status` for the sign-in link.
 
 When invoked from Rex, Gallatin continues activation in a transient
 user scope while Rex restarts. The Rex PTY disconnects; the operation log and
