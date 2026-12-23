@@ -12,13 +12,11 @@
     ./user-services.nix
     ../../shared/neovim/home-manager.nix
     ../../shared/skills
-    ../../shared/zsh/home-manager.nix
   ];
   config = {
     gallatin.codex.enable = true;
     gallatin.skills.enable = true;
     gallatin.neovim.enable = true;
-    gallatin.zsh.enable = true;
     targets.genericLinux.enable = true;
     programs.home-manager.enable = true;
   };
