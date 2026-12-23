@@ -35,7 +35,7 @@ assert home.config.targets.genericLinux.enable;
 assert home.config.systemd.user.startServices == false;
 assert home.config.systemd.user.services.rex.Service.Delegate;
 assert
-  builtins.match ".*/nix/store/.*" (
+  builtins.match "/nix/store/.*/bin/rex server run --log-format text --tailscale" (
     builtins.head home.config.systemd.user.services.rex.Service.ExecStart
   ) != null;
 assert

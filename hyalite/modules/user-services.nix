@@ -30,7 +30,7 @@ in
     Service = {
       Type = "notify";
       NotifyAccess = "main";
-      ExecStart = "${hyalitePackages.rex-personal}/bin/rex server run --log-format text";
+      ExecStart = "${hyalitePackages.rex-personal}/bin/rex server run --log-format text --tailscale";
       Environment = [
         "GODEBUG="
         "REX_CGROUP_DELEGATED=1"
