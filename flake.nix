@@ -128,6 +128,7 @@
             shared-runners = pkgs.callPackage ./shared/runners/tests.nix { };
             shared-skills = pkgs.callPackage ./shared/skills/tests { inherit (inputs) home-manager; };
             shared-neovim = pkgs.callPackage ./shared/neovim/tests { };
+            shared-zsh = import ./shared/zsh/tests.nix { inherit pkgs; self = inputs.self; };
             shared-base-packages = import ./shared/base-packages/tests.nix { inherit pkgs; self = inputs.self; };
           }
         );

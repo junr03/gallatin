@@ -43,12 +43,11 @@ inputs@{
                     ../shared/skills
                     ../shared/codex/home-manager.nix
                     ../shared/neovim/home-manager.nix
-                    ../shared/zsh/home-manager.nix
+                    (import ../shared/zsh/family.nix self "electricpeak")
                   ];
                   gallatin.codex.enable = true;
                   gallatin.skills.enable = true;
                   gallatin.neovim.enable = true;
-                  gallatin.zsh.enable = true;
                 };
                 github-actions = ./users/github-actions/default.nix;
               };

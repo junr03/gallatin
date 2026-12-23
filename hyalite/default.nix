@@ -9,10 +9,11 @@ let
   };
   gallatin = inputs.self.outPath;
   hyalitePackages = import ./packages { inherit pkgs rex; };
+  shell = import ../shared/zsh/family.nix inputs.self "hyalite";
   mkHome = extraModules: home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     extraSpecialArgs = { inherit gallatin hyalitePackages; };
-    modules = [ ./modules ] ++ extraModules;
+    modules = [ ./modules shell ] ++ extraModules;
   };
   exampleHome = mkHome [ ./examples/home.nix ];
   overrideHome = mkHome [ ./examples/home.nix { hyalite.codex.settings = { model = "host-model"; features.multi_agent = false; }; } ];
@@ -29,7 +30,7 @@ in
     hyalite = system-manager.lib.makeSystemConfig { modules = [ (private + "/system/default.nix") ]; };
   };
   homeManagerModules.hyalite = { pkgs, ... }: {
-    imports = [ ./modules ];
+    imports = [ ./modules shell ];
     _module.args = {
       inherit gallatin;
       hyalitePackages = (import ./packages {

@@ -5,6 +5,7 @@
   lib,
   pkgs,
   rex,
+  self,
   ...
 }:
 let
@@ -124,7 +125,7 @@ in
           # Shared editor configuration from Gallatin.
           ../../shared/neovim/home-manager.nix
           # Shared shell prompt configuration from Gallatin.
-          ../../shared/zsh/home-manager.nix
+          (import ../../shared/zsh/family.nix self "blacktail")
           ../../shared/gh/home-manager.nix
           ../../shared/git/home-manager.nix
           ../../shared/ssh/home-manager.nix
@@ -140,7 +141,6 @@ in
         gallatin.codex.enable = true;
         gallatin.skills.enable = true;
         gallatin.neovim.enable = true;
-        gallatin.zsh.enable = true;
         gallatin.git.enable = true;
         gallatin.ssh.enable = true;
 

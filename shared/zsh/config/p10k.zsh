@@ -16,7 +16,7 @@
 
   # Left prompt segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
-      context                   # user@host
+      gallatin                  # user, family and active public revision
       dir                       # current directory
       vcs                       # git status
       command_execution_time    # previous command duration
@@ -69,10 +69,20 @@
   # Blue current directory.
   typeset -g POWERLEVEL9K_DIR_FOREGROUND=blue
 
-  # Context format when root: user@host. The first part white, the rest grey.
-  typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%7F%n%f%007F@%m%f'
-  # Context format when not root: user@host. The whole thing grey.
-  typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%007F%n@%m%f'
+  # Read the active Home Manager link so existing shells follow switches and rollbacks.
+  function prompt_gallatin() {
+    local family revision
+    local identity=$HOME/.config/gallatin/prompt
+    if [[ -r $identity ]]; then
+      read -r family revision < "$identity"
+    fi
+    [[ $family == (blacktail|electricpeak|hyalite) ]] || family='%m'
+    [[ $revision =~ '^[0-9a-f]{6}$' ]] || revision=''
+    local user_color=7
+    (( EUID )) || user_color=1
+    p10k segment -f 8 -t "%F{$user_color}%n%f%F{8}@%F{6}$family%F{8}${revision:+·$revision}%f"
+  }
+
   # Show previous command duration only if it's >= 5s.
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_THRESHOLD=5
   # Don't show fractional seconds. Thus, 7s rather than 7.3s.
