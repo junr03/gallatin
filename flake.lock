@@ -640,6 +640,22 @@
         "url": "https://pkgs.superlogical.com/rex/nix/preview.tar.gz"
       }
     },
+    "rex-agents": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798081251,
+        "narHash": "sha256-2U8+ApnE4aEYBhosgx8BnJxW359ZnRQVeFahmHaZogc=",
+        "owner": "junr03",
+        "repo": "rex-agents",
+        "rev": "e0836de9ce0e80e966838b24a1031809d0a86eac",
+        "type": "github"
+      },
+      "original": {
+        "owner": "junr03",
+        "repo": "rex-agents",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "blacktailMacName": "blacktailMacName",
@@ -657,6 +673,7 @@
         "nixpkgs": "nixpkgs_3",
         "opnix": "opnix",
         "rex": "rex",
+        "rex-agents": "rex-agents",
         "rust-overlay": "rust-overlay",
         "sillTap": "sillTap",
         "slackRexTap": "slackRexTap",

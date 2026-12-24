@@ -50,6 +50,10 @@
       flake = false;
     };
     rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+    rex-agents = {
+      url = "github:junr03/rex-agents";
+      flake = false;
+    };
     electricpeak-services = {
       url = "github:junr03/electricpeak-services";
       inputs.gallatin = {
