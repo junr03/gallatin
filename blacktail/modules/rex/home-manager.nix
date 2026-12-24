@@ -1,4 +1,4 @@
-{ config, lib, rexAgents, rexExecutable, ... }:
+{ config, lib, pkgs, rexAgents, rexExecutable, ... }:
 let
   rexBin = lib.escapeShellArg rexExecutable;
 in
@@ -9,7 +9,13 @@ in
     config = builtins.readFile ./init.lua;
   };
 
-  xdg.configFile."rex/agents".source = "${rexAgents}/agents";
+  # The GUI server's PATH may omit Homebrew even when terminals can run rex.
+  xdg.configFile."rex/agents".source = pkgs.runCommand "blacktail-rex-agents" { } ''
+    mkdir "$out"
+    cp ${rexAgents}/agents/*.lua "$out/"
+    chmod u+w "$out/settings.lua"
+    echo ${lib.escapeShellArg "return { rex_executable = ${builtins.toJSON rexExecutable} }"} > "$out/settings.lua"
+  '';
 
   programs.ssh.includes = [ "${config.home.homeDirectory}/.config/rex/ssh_config" ];
 
