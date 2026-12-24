@@ -15,7 +15,6 @@
 
   xdg.configFile."tuicr/config.toml".text = ''
     [keys.normal]
-    "A" = "address-drafts"
-    "<leader>a" = "edit-comment-at-end"
+    "<leader>aa" = "address-drafts"
   '';
 }
