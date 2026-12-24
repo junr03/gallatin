@@ -1,4 +1,4 @@
-{ config, lib, rexExecutable, ... }:
+{ config, lib, rexAgents, rexExecutable, ... }:
 let
   rexBin = lib.escapeShellArg rexExecutable;
 in
@@ -8,6 +8,8 @@ in
     package = null;
     config = builtins.readFile ./init.lua;
   };
+
+  xdg.configFile."rex/agents".source = "${rexAgents}/agents";
 
   programs.ssh.includes = [ "${config.home.homeDirectory}/.config/rex/ssh_config" ];
 

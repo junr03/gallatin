@@ -7,3 +7,7 @@ rex.bind("alt+j", "pane.focus", { direction = "down" })
 rex.bind("alt+l", "pane.focus", { direction = "right" })
 rex.bind("cmd+k", "session.switch")
 rex.bind("shift+cmd+k", "com.superlogical.terminal.clear")
+
+rex.plugin({ name = "com.junr03.agents", module = "agents" })
+require("agents.bindings")
+require("agents.return").setup({ shortcut = "cmd+shift+a" })

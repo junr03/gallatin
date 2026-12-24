@@ -77,6 +77,7 @@ in
     backupFileExtension = hostProfile.homeManager.backupFileExtension;
     extraSpecialArgs = {
       inherit rex;
+      rexAgents = self.inputs.rex-agents;
       rexExecutable = "${config.homebrew.prefix}/bin/rex";
     };
     useGlobalPkgs = true;
