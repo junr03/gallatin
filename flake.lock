@@ -643,11 +643,11 @@
     "rex-agents": {
       "flake": false,
       "locked": {
-        "lastModified": 1798081251,
-        "narHash": "sha256-2U8+ApnE4aEYBhosgx8BnJxW359ZnRQVeFahmHaZogc=",
+        "lastModified": 1798082027,
+        "narHash": "sha256-8vkGupwcdMzOhVfrXICX7ocNJvwL7gWD0oPL1jU3MtA=",
         "owner": "junr03",
         "repo": "rex-agents",
-        "rev": "e0836de9ce0e80e966838b24a1031809d0a86eac",
+        "rev": "74fc26938a795a7c90283de214fb4e7307c3155b",
         "type": "github"
       },
       "original": {

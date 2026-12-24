@@ -50,12 +50,14 @@ assert cfg.home.activation ? lazyvimPlugins;
 assert cfg.programs.rex.package == null;
 assert pkgs.lib.hasInfix ''rex.plugin({ name = "com.junr03.agents", module = "agents" })'' cfg.programs.rex.config;
 assert pkgs.lib.hasInfix ''require("agents.return").setup({ shortcut = "cmd+shift+a" })'' cfg.programs.rex.config;
-assert builtins.pathExists (cfg.xdg.configFile."rex/agents".source + "/init.lua");
 assert builtins.elem "/Users/${username}/.config/rex/ssh_config" cfg.programs.ssh.includes;
 assert pkgs.lib.hasInfix "/opt/homebrew/bin/rex" rexActivation.data;
 assert builtins.elem "linkGeneration" rexActivation.after;
 assert pkgs.lib.hasInfix "--autostart=false server status" rexActivation.data;
 assert pkgs.lib.hasInfix "--autostart=false config reload" rexActivation.data;
 pkgs.runCommand "editor-configuration-check" { } ''
+  agents=${cfg.xdg.configFile."rex/agents".source}
+  test -f "$agents/init.lua"
+  grep -F 'rex_executable = "/opt/homebrew/bin/rex"' "$agents/settings.lua"
   touch "$out"
 ''
