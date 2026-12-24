@@ -1,0 +1,52 @@
+--- a/src/input/action.rs
++++ b/src/input/action.rs
+@@ -81,5 +81,6 @@
+     WriteQuit,
+     /// Save, copy the review without asking, then quit (`ZZ`).
+     ExportQuit,
++    AddressDrafts,
+     Reload,
+     CopyUrl,
+@@ -395,5 +396,6 @@
+     spec(A::Write, "write", Ignore, "Save the session").cmd(&["w", "write"]),
+     spec(A::WriteQuit, "write-quit", Ignore, "Save and quit, asking to copy the review if comments exist").cmd(&["x", "wq"]),
+     spec(A::ExportQuit, "export-quit", Ignore, "Save, copy the review if comments exist, and quit"),
++    spec(A::AddressDrafts, "address-drafts", Ignore, "Address local PR drafts in Codex"),
+     spec(A::Reload, "reload", Ignore, "Reload the diff and comments (PR mode: refetch the PR)").cmd(&["e", "reload"]),
+     // Review
+--- a/src/handler.rs
++++ b/src/handler.rs
+@@ -334,5 +334,25 @@
+         },
+         Action::WriteQuit => write_quit(app),
+         Action::ExportQuit => export_quit(app),
++        Action::AddressDrafts => {
++            let result = (|| -> Result<String, String> {
++                let key = app.session.pr_session_key.as_ref().ok_or("Open a GitHub PR first")?;
++                let head = key.head_sha.clone();
++                let slug = app.session_slug().ok_or("Missing PR session")?;
++                let path = app.save_current_session_merging_external().map_err(|e| e.to_string())?;
++                let output = std::process::Command::new("@address@")
++                    .args([&slug, &head, &app.username]).arg(path)
++                    .stdin(std::process::Stdio::null())
++                    .output().map_err(|e| e.to_string())?;
++                if !output.status.success() {
++                    return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
++                }
++                Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
++            })();
++            match result {
++                Ok(message) => app.set_message(message),
++                Err(error) => app.set_error(error),
++            }
++        }
+         Action::Reload => reload_review(app),
+         Action::EditFile => app.queue_editor_for_focused_item(),
+--- a/docs/CONFIG.md
++++ b/docs/CONFIG.md
+@@ -313,4 +313,5 @@
+ | `write-quit`              | Save and quit, asking to copy the review if comments exist         | `:x`, `:wq`                     |
+ | `export-quit`             | Save, copy the review if comments exist, and quit                  |                                 |
++| `address-drafts`          | Address local PR drafts in Codex                                   |                                 |
+ | `reload`                  | Reload the diff and comments (PR mode: refetch the PR)             | `:e`, `:reload`                 |
+ | `toggle-reviewed`         | Toggle file reviewed                                               |                                 |

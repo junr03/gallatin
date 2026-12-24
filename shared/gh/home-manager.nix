@@ -12,4 +12,9 @@
           name: review PR with tuicr
           command: tuicr pr {{.RepoName}}#{{.PrNumber}}
   '';
+
+  xdg.configFile."tuicr/config.toml".text = ''
+    [keys.normal]
+    "<leader>aa" = "address-drafts"
+  '';
 }
