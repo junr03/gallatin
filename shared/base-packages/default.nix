@@ -61,7 +61,13 @@ with pkgs;
   shellcheck
   sqlite
   tree
-  tuicr
+  (tuicr.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      (pkgs.replaceVars ../gh/tuicr-address.patch {
+        address = pkgs.writeShellScript "address-drafts" (builtins.readFile ../gh/address-drafts.sh);
+      })
+    ];
+  }))
   unzip
   uv
   virtualenv
