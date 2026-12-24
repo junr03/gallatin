@@ -42,3 +42,11 @@
 +        }
          Action::Reload => reload_review(app),
          Action::EditFile => app.queue_editor_for_focused_item(),
+--- a/docs/CONFIG.md
++++ b/docs/CONFIG.md
+@@ -313,4 +313,5 @@
+ | `write-quit`              | Save and quit, asking to copy the review if comments exist         | `:x`, `:wq`                     |
+ | `export-quit`             | Save, copy the review if comments exist, and quit                  |                                 |
++| `address-drafts`          | Address local PR drafts in Codex                                   |                                 |
+ | `reload`                  | Reload the diff and comments (PR mode: refetch the PR)             | `:e`, `:reload`                 |
+ | `toggle-reviewed`         | Toggle file reviewed                                               |                                 |
