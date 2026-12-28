@@ -9,8 +9,8 @@ let
   ldata-ha = pkgs.fetchFromGitHub {
     owner = "junr03";
     repo = "ldata-ha";
-    rev = "8296f89";
-    hash = "sha256-UQnWEfoadJgDHFGMeRsQp9oiMd6WnM8l/MKVS7D4mjg=";
+    rev = "37665a15d4fa78d71d286d8f169f3ad83a099f6f";
+    hash = "sha256-JKtu5+7cvbu46yO3l9Y+LjgdwMTaidnV7KEQU5d5ZqI=";
   };
   mirrorFile = pkgs.writeShellApplication {
     name = "mirror-container-file";
@@ -41,7 +41,7 @@ in
     force = true;
   };
 
-  # Pin the proposed LDATA fix to an immutable commit while it is under review.
+  # Keep the single- and two-pole energy fixes together.
   # Keep the Home Manager source link outside the directory mounted by the
   # container: absolute /nix/store symlinks cannot be resolved in the container.
   "${home_assistant_config}/custom_components/ldata_link" = {
