@@ -79,6 +79,7 @@ in
       inherit rex;
       rexAgents = self.inputs.rex-agents;
       rexExecutable = "${config.homebrew.prefix}/bin/rex";
+      slackRexExecutable = "${config.homebrew.prefix}/bin/slack-rex";
     };
     useGlobalPkgs = true;
     # Install declared npm packages in the user's prefix during Home Manager activation.
@@ -133,6 +134,7 @@ in
           # Rex cask configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
+          ./slack-rex.nix
           # Link Gallatin's shared skills and any additional Blacktail skill sources.
           ../../shared/skills
           # Install Gallatin's shared Codex configuration and supporting files.
