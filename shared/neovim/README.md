@@ -50,6 +50,16 @@ complete available schemes after `:colorscheme` when you press Tab. A runtime
 selection lasts for the current session, and the shared Ember Hollow default
 is restored on the next start.
 
+## Postal
+
+Run `postal` to connect a mail account. Open a draft in Neovim to use
+`:PostalSend` and recipient completion. Run `:checkhealth postal` to check
+the CLI and plugin versions. The optional agent requires a separate ACP executable.
+
+Upgrade the [Postal release](https://github.com/kryptamine/postal/releases)
+in `postal.nix`, `config/lua/plugins/postal.lua`, and `lazy-lock.json` together.
+Nix owns the binary, so skip Postal's built-in updater.
+
 ## Configure once in Gallatin
 
 Edit these files, submit a Gallatin PR, then update both hosts to its revision

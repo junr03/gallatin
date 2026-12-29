@@ -12,6 +12,7 @@ let
     gnutar
     gzip
     lazygit
+    (callPackage ./postal.nix { })
     ripgrep
     stdenv.cc
     tree-sitter
