@@ -58,6 +58,12 @@ jobs:
           # Nix, not the shell, expands builtins.currentSystem.
           # shellcheck disable=SC2016
           nix shell --impure --expr 'let pkgs = (builtins.getFlake (toString ../.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}; in pkgs.poppler-utils' --command ./scripts/verify-service-images.sh
+      - name: Check the Blacktail prompt with a custom username
+        if: runner.os == 'macOS'
+        run: |
+          input=$(mktemp -d)
+          printf testmac > "$input/username"
+          nix build --no-link --no-write-lock-file --override-input blacktailUsername "path:$input" .#checks.aarch64-darwin.shared-zsh
       - name: Build native checks and public examples
         env:
           SYSTEM: ${{ matrix.system }}

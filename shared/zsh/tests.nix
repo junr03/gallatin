@@ -1,9 +1,9 @@
 { pkgs, self }:
 let
   identity = config: config.home.file.".config/gallatin/prompt".text;
-  user = host: host.config.home-manager.users.example;
-  blacktail = user self.darwinConfigurations.blacktail-example-personal;
-  electricpeak = user self.nixosConfigurations.electricpeak-public;
+  mac = self.darwinConfigurations.blacktail-example-personal.config;
+  blacktail = mac.home-manager.users.${mac.system.primaryUser};
+  electricpeak = self.nixosConfigurations.electricpeak-public.config.home-manager.users.example;
   hyalite = self.homeConfigurations.hyalite-example.config;
   fixture = import ./family.nix { outPath = ./.; rev = "abc123def456"; } "hyalite";
 in
