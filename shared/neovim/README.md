@@ -6,13 +6,13 @@ are included unchanged under `config/`, including options, keymaps, autocmds,
 the disabled plugin examples, editor tooling configuration, and license.
 No optional extras or personal mappings are enabled.
 
-## Install on both hosts
+## Install on Gallatin hosts
 
 Enable the shared module in the family's Home Manager configuration:
 
 ```nix
 {
-  imports = [ ../shared/neovim/home-manager.nix ];
+  imports = [ inputs.gallatin.homeManagerModules.neovim ];
   gallatin.neovim.enable = true;
 }
 ```
@@ -56,13 +56,15 @@ Run `postal` to connect a mail account. Open a draft in Neovim to use
 `:PostalSend` and recipient completion. Run `:checkhealth postal` to check
 the CLI and plugin versions. The optional agent requires a separate ACP executable.
 
-Upgrade the [Postal release](https://github.com/kryptamine/postal/releases)
-in `postal.nix`, `config/lua/plugins/postal.lua`, and `lazy-lock.json` together.
-Nix owns the binary, so skip Postal's built-in updater.
+The CLI and plugin share the `postal` flake input, which tracks
+[Postal’s default branch](https://github.com/kryptamine/postal).
+Run `nix flake update` or `nix flake update postal`, then rebuild and activate
+the host. Nix builds the CLI using upstream’s Cargo.lock and lazy.nvim loads
+the plugin directly from that checkout. Skip Postal’s built-in updater.
 
 ## Configure once in Gallatin
 
-Edit these files, submit a Gallatin PR, then update both hosts to its revision
+Edit these files, submit a Gallatin PR, then update each host to its revision
 and activate Home Manager:
 
 - `config/lua/config/options.lua`: editor options.
@@ -77,7 +79,7 @@ and activate Home Manager:
 You can experiment with `:LazyExtras` and `:Lazy update`. To keep the results,
 copy `~/.config/nvim/lazyvim.json` and `~/.config/nvim/lazy-lock.json` back to
 this directory, review the diff, and commit them. These paths assume the
-default XDG configuration directory. Both hosts then restore those choices
+default XDG configuration directory. Hosts then restore those choices
 on their next activation. Reopen Neovim after activation if it was running.
 
 Run `:LazyHealth` for interactive health checks. Space is the starter's
@@ -86,9 +88,9 @@ leader; see the [LazyVim keymaps](https://www.lazyvim.org/keymaps).
 Run the offline activation regression check with:
 
 ```sh
-nix-build --no-out-link -E 'with import <nixpkgs> {}; callPackage ./shared/neovim/tests {}'
+nix build --no-link .#checks.x86_64-linux.shared-neovim
 ```
 
 It exercises first installation, repeated activation, drift repair, dry runs,
 invalid-lock failures, and completion dependency failures using local Git repositories
-and isolated XDG paths.
+and isolated XDG paths. It also checks the Postal version and draft command.

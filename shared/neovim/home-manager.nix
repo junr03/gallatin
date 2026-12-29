@@ -1,3 +1,4 @@
+postalSrc:
 {
   config,
   lib,
@@ -12,7 +13,6 @@ let
     gnutar
     gzip
     lazygit
-    (callPackage ./postal.nix { })
     ripgrep
     stdenv.cc
     tree-sitter
@@ -34,7 +34,15 @@ in
       sideloadInitLua = true;
     };
 
-    home.packages = tools;
+    home.packages = tools ++ [ (pkgs.callPackage ./postal.nix { src = postalSrc; }) ];
+
+    # lazy.nvim treats a local directory as unmanaged, so only flake.lock
+    # selects the revision for the plugin and the executable.
+    xdg.configFile."nvim/lua/plugins/postal.lua".text = ''
+      return {
+        { name = "postal", dir = "${postalSrc}", main = "postal", opts = {} },
+      }
+    '';
 
     # Recursive links keep the parent directories writable for LazyVim metadata.
     xdg.configFile."nvim" = {
