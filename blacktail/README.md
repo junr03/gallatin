@@ -12,6 +12,50 @@ personal selection and requires private runner settings. See
 [assembly](../docs/assembly.md) for required private files and exact-pair checks.
 Do not activate an example on a real host.
 
+## Set up GitHub access on a new Mac
+
+Before cloning Gallatin or fetching its private configuration, unlock 1Password
+and enable the SSH agent under **Settings → Developer**. Choose the option to
+edit your SSH config if 1Password offers it. Enabling the agent alone can leave
+SSH using the macOS agent.
+
+Check `~/.ssh/config`. If 1Password didn't add an `IdentityAgent` entry, create
+the file if needed and append this block.
+
+```sshconfig
+Host github.com
+    IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+```
+
+In a new Terminal window, verify that GitHub greets the expected account and
+that the private repository returns a commit hash.
+
+```sh
+ssh -T git@github.com
+git ls-remote git@github.com:junr03/gallatin-sensitive.git HEAD
+```
+
+The first Blacktail activation replaces this temporary SSH config with Home
+Manager's configuration, which already points to the 1Password agent.
+
+## Name the Mac before running setup
+
+1. Open **System Settings → General → About** and change **Name** to the
+   computer name you want Blacktail to manage.
+2. Run `scutil --get ComputerName` in Terminal and verify the new name.
+3. From the Gallatin checkout, run setup. Replace `personal` with `work` or
+   `runner` if appropriate.
+
+```sh
+nix run .#setup -- --family blacktail --profile personal --production \
+  --username "$(whoami)" --host "$(scutil --get ComputerName)"
+```
+
+Gallatin saves the name passed to `--host` and reapplies it on subsequent
+switches. If you rename the Mac later, rerun setup before switching.
+
+## Configuration
+
 Add profile package selections in `modules/packages.nix`, Homebrew selections in
 `modules/brews.nix` and `modules/casks.nix`, and reusable policy in shared
 modules where appropriate. `Casks/` and `lib/` form the local Homebrew tap; verify
