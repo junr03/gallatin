@@ -13,7 +13,7 @@ let
   mkHome = extraModules: home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     extraSpecialArgs = { inherit gallatin hyalitePackages; };
-    modules = [ ./modules shell ] ++ extraModules;
+    modules = [ ./modules shell inputs.self.homeManagerModules.neovim ] ++ extraModules;
   };
   exampleHome = mkHome [ ./examples/home.nix ];
   overrideHome = mkHome [ ./examples/home.nix { hyalite.codex.settings = { model = "host-model"; features.multi_agent = false; }; } ];
@@ -30,7 +30,7 @@ in
     hyalite = system-manager.lib.makeSystemConfig { modules = [ (private + "/system/default.nix") ]; };
   };
   homeManagerModules.hyalite = { pkgs, ... }: {
-    imports = [ ./modules shell ];
+    imports = [ ./modules shell inputs.self.homeManagerModules.neovim ];
     _module.args = {
       inherit gallatin;
       hyalitePackages = (import ./packages {

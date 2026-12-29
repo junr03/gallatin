@@ -25,6 +25,10 @@
     };
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
     nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
+    postal = {
+      url = "github:kryptamine/postal";
+      flake = false;
+    };
     sillTap = {
       url = "github:Saffsanity/homebrew-sill";
       flake = false;
@@ -91,7 +95,7 @@
           codex = import ./shared/codex/home-manager.nix;
           gh = import ./shared/gh/home-manager.nix;
           skills = import ./shared/skills;
-          neovim = import ./shared/neovim/home-manager.nix;
+          neovim = import ./shared/neovim/home-manager.nix inputs.postal;
           zsh = import ./shared/zsh/home-manager.nix;
           user-defaults = import ./shared/user/home-manager.nix;
         };
@@ -113,6 +117,7 @@
           in
           {
             codex = pkgs.codex;
+            postal = pkgs.callPackage ./shared/neovim/postal.nix { src = inputs.postal; };
             github-actions-runner = pkgs.callPackage ./shared/runners/github-actions-runner.nix { };
             codex-config = pkgs.callPackage ./shared/codex { };
             rename-picture = pkgs.callPackage ./shared/rename-picture/rename-picture.nix { };
@@ -130,7 +135,7 @@
             shared-user-defaults = pkgs.callPackage ./shared/user/tests.nix { inherit (inputs) home-manager; };
             shared-runners = pkgs.callPackage ./shared/runners/tests.nix { };
             shared-skills = pkgs.callPackage ./shared/skills/tests { inherit (inputs) home-manager; };
-            shared-neovim = pkgs.callPackage ./shared/neovim/tests { };
+            shared-neovim = pkgs.callPackage ./shared/neovim/tests { postalSrc = inputs.postal; };
             shared-zsh = import ./shared/zsh/tests.nix { inherit pkgs; self = inputs.self; };
             shared-base-packages = import ./shared/base-packages/tests.nix { inherit pkgs; self = inputs.self; };
           }

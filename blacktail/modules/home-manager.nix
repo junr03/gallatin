@@ -124,7 +124,7 @@ in
       {
         imports = [
           # Shared editor configuration from Gallatin.
-          ../../shared/neovim/home-manager.nix
+          self.homeManagerModules.neovim
           # Shared shell prompt configuration from Gallatin.
           (import ../../shared/zsh/family.nix self "blacktail")
           ../../shared/gh/home-manager.nix

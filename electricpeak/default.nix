@@ -42,7 +42,7 @@ inputs@{
                     inputs.rex.homeManagerModules.default
                     ../shared/skills
                     ../shared/codex/home-manager.nix
-                    ../shared/neovim/home-manager.nix
+                    self.homeManagerModules.neovim
                     (import ../shared/zsh/family.nix self "electricpeak")
                   ];
                   gallatin.codex.enable = true;

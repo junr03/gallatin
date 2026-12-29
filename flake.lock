@@ -614,6 +614,22 @@
         "type": "github"
       }
     },
+    "postal": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798570438,
+        "narHash": "sha256-BXj/lRaAqDoK8IXcy5njrZOSiGjmt4JoSUkmWOkbRK8=",
+        "owner": "kryptamine",
+        "repo": "postal",
+        "rev": "915ca624d410019c37fccc85c0ff85c33535df85",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kryptamine",
+        "repo": "postal",
+        "type": "github"
+      }
+    },
     "pre-commit-hooks-nix": {
       "inputs": {
         "flake-compat": [
@@ -689,6 +705,7 @@
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs_3",
         "opnix": "opnix",
+        "postal": "postal",
         "rex": "rex",
         "rex-agents": "rex-agents",
         "rust-overlay": "rust-overlay",

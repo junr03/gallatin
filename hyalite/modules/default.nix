@@ -10,7 +10,6 @@
     ./shell.nix
     ./pkgs.nix
     ./user-services.nix
-    ../../shared/neovim/home-manager.nix
     ../../shared/skills
   ];
   config = {
