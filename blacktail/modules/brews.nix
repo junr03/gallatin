@@ -8,7 +8,6 @@ in
 select {
   inherit profiles;
   entries = [
-    { name = "iamrohithrnair/tap/emeraldian"; }
     { name = "kvkenyon/slack-rex/slack-rex"; }
     { name = "macmon"; }
     { name = "xcodegen"; }

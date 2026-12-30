@@ -33,6 +33,7 @@ with pkgs;
   coreutils
   curl
   diffnav
+  (callPackage ./emeraldian.nix { })
   eza
   fastfetch
   fd

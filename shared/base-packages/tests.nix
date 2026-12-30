@@ -34,6 +34,7 @@ pkgs.runCommand "common-base-packages" { } ''
   for command in aws go killall watch wt rust-analyzer pre-commit prek uv pg_dump; do
     test -x "$bin/$command"
   done
+  "$bin/emeraldian" --version | grep -F emeraldian
   "$bin/gs" --version | grep -F git-spice
   "$bin/git-spice" --version | grep -F git-spice
   "$bin/yq" --version | grep -F 'mikefarah/yq'

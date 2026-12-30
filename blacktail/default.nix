@@ -10,7 +10,6 @@ inputs@{
   homebrew-bundle,
   homebrew-plaid-cli,
   sillTap,
-  emeraldianTap,
   slackRexTap,
   ...
 }:
@@ -53,7 +52,6 @@ let
               "plaid/homebrew-plaid-cli" = homebrew-plaid-cli;
               "junr03/homebrew-blacktail" = "${./.}";
               "saffsanity/homebrew-sill" = sillTap;
-              "iamrohithrnair/homebrew-tap" = emeraldianTap;
               "kvkenyon/homebrew-slack-rex" = slackRexTap;
             };
             mutableTaps = false;
