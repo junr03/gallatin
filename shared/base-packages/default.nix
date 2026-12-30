@@ -4,11 +4,11 @@
   rust-bin ? pkgs.rust-bin,
 }:
 let
-  # Preserve both Homebrew's git-spice command and Nixpkgs' gs command.
+  # Keep the gs shorthand alongside Nixpkgs' git-spice command.
   gitSpice = pkgs.symlinkJoin {
     name = pkgs.git-spice.name;
     paths = [ pkgs.git-spice ];
-    postBuild = "ln -s gs $out/bin/git-spice";
+    postBuild = "ln -s git-spice $out/bin/gs";
   };
 
   # Homebrew's libpq includes client programs missing from standalone pkgs.libpq.
