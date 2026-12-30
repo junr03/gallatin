@@ -12,6 +12,75 @@ activation = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(activation)
 
 
+class MacRexTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.system = Path(tmp.name)
+        manifest = self.system / 'etc/gallatin/rex'
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('/test/bin/rex')
+        self.events = []
+
+    def configure(self, running, fail=None):
+        def rex(command, *, env, check, **kwargs):
+            nonlocal running
+            self.assertEqual(command[:2], ['/test/bin/rex', '--autostart=false'])
+            self.assertNotIn('REX_SERVER', env)
+            action = ' '.join(command[2:])
+            self.events.append(action)
+            if action == fail:
+                if check:
+                    raise subprocess.CalledProcessError(1, command)
+                return subprocess.CompletedProcess(command, 1)
+            if action == 'server status --json' and running is None:
+                return subprocess.CompletedProcess(command, 1)
+            if action == 'server start --tailscale --restore':
+                running = 'new'
+            value = 'new' if action == 'version --json' else running
+            return subprocess.CompletedProcess(command, 0, json.dumps({'rex_version': value}))
+
+        with patch.dict(os.environ, {'REX_SERVER': 'remote'}), \
+                patch.object(activation.subprocess, 'run', side_effect=rex), \
+                patch.object(activation, 'before_service_restart', lambda: self.events.append('detach')):
+            activation.configure_mac_rex(self.system)
+
+    def test_upgrade_checks_config_and_detaches_before_stop(self):
+        self.configure('old')
+        self.assertEqual(self.events, [
+            'server status --json', 'version --json', 'config check', 'detach', 'server stop',
+            'server start --tailscale --restore', 'server tailscale on', 'config reload',
+            'server status --json',
+        ])
+
+    def test_matching_version_reloads_even_if_tailscale_fails(self):
+        self.configure('new', fail='server tailscale on')
+        self.assertEqual(self.events, [
+            'server status --json', 'version --json', 'server tailscale on', 'config reload',
+            'server status --json',
+        ])
+
+    def test_stopped_server_starts_without_detaching(self):
+        self.configure(None)
+        self.assertIn('server start --tailscale --restore', self.events)
+        self.assertNotIn('detach', self.events)
+        self.assertNotIn('server stop', self.events)
+
+    def test_invalid_config_leaves_existing_server_running(self):
+        self.configure('old', fail='config check')
+        self.assertEqual(self.events[-1], 'config check')
+        self.assertNotIn('server stop', self.events)
+
+    def test_missing_cask_does_not_block_switch(self):
+        with patch.dict(os.environ, {'XDG_STATE_HOME': str(self.system)}), \
+                patch.object(activation, 'activate'), \
+                patch.object(activation, 'previous', return_value={'system': 'old'}), \
+                patch.object(activation.subprocess, 'run', side_effect=FileNotFoundError) as run:
+            activation.switch({'family': 'blacktail'}, [str(self.system)])
+            run.assert_called_once()
+            self.assertEqual(json.loads(activation.state_file().read_text())['status'], 'complete')
+
+
 class ActivationTest(unittest.TestCase):
     def test_partial_failure_records_attempt_and_rollback_restores_both_layers(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_STATE_HOME': tmp}):

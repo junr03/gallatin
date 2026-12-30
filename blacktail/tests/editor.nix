@@ -39,13 +39,6 @@ let
     ];
   };
   cfg = home.config;
-  rexActivation = cfg.home.activation.configureRex;
-  testActivation = pkgs.writeText "rex-activation.sh" ''
-    set -eu
-    run() { "$@"; }
-    ${builtins.replaceStrings [ "/opt/homebrew/bin/rex" ] [ "./rex" ] rexActivation.data}
-    echo "continued" >> calls
-  '';
 in
 assert cfg.home.sessionVariables.EDITOR == "nvim";
 assert cfg.home.sessionVariables.VISUAL == "nvim";
@@ -59,43 +52,11 @@ assert cfg.programs.rex.package == null;
 assert pkgs.lib.hasInfix ''rex.plugin({ name = "com.junr03.agents", module = "agents" })'' cfg.programs.rex.config;
 assert pkgs.lib.hasInfix ''require("agents.return").setup({ shortcut = "cmd+shift+a" })'' cfg.programs.rex.config;
 assert builtins.elem "/Users/${username}/.config/rex/ssh_config" cfg.programs.ssh.includes;
-assert pkgs.lib.hasInfix "/opt/homebrew/bin/rex" rexActivation.data;
-assert builtins.elem "linkGeneration" rexActivation.after;
-assert pkgs.lib.hasInfix "--autostart=false server status" rexActivation.data;
-assert pkgs.lib.hasInfix "--autostart=false config reload" rexActivation.data;
+assert host.environment.etc."gallatin/rex".text == "/opt/homebrew/bin/rex";
+assert builtins.elem { name = "rex-app@snapshot"; greedy = true; } host.homebrew.casks;
 pkgs.runCommand "editor-configuration-check" { } ''
   agents=${cfg.xdg.configFile."rex/agents".source}
   test -f "$agents/init.lua"
   grep -F 'rex_executable = "/opt/homebrew/bin/rex"' "$agents/settings.lua"
-  cat > rex <<'EOF'
-  #!${pkgs.runtimeShell}
-  echo "$*" >> calls
-  test -z "$REX_SERVER" || exit 1
-  case "$*" in
-    "--autostart=false server status") exit "$status" ;;
-    "server start --tailscale --restore") exit "$start" ;;
-    "--autostart=false server tailscale on") exit "$tailscale" ;;
-    "--autostart=false config reload") exit 0 ;;
-    *) exit 1 ;;
-  esac
-  EOF
-  chmod +x rex
-  export REX_SERVER=remote status=0 start=0 tailscale=0
-  check_activation() {
-    : > calls
-    ${pkgs.bash}/bin/bash ${testActivation}
-    printf '%s\n' "$@" continued | diff -u - calls
-  }
-  probe="--autostart=false server status"
-  enable="--autostart=false server tailscale on"
-  check_activation "$probe" "--autostart=false config reload" "$enable"
-  export status=1
-  check_activation "$probe" "server start --tailscale --restore" "$enable"
-  export tailscale=1
-  check_activation "$probe" "server start --tailscale --restore" "$enable"
-  export start=1
-  check_activation "$probe" "server start --tailscale --restore"
-  chmod -x rex
-  check_activation
   touch "$out"
 ''

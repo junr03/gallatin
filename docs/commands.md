@@ -97,11 +97,21 @@ before Homebrew reconciles the installed packages.
 
 Electricpeak uses the standard NixOS system profile and `switch-to-configuration`.
 
-On Blacktail, `switch` starts a stopped Rex server with session restore and
-embedded Tailscale enabled. If Rex is already running, Gallatin reloads its
-configuration and enables Tailscale without interrupting sessions. A running
-server keeps its current binary until you restart it. After a manual restart
-without `--tailscale`, run `rex server tailscale on` to reconnect.
+On Blacktail, `switch` upgrades the Rex cask to the snapshot in the pinned
+Homebrew tap when an upgrade is available. After activation Gallatin compares
+the installed CLI version with the local server version.
+
+- If they match, it reloads the configuration without interrupting programs.
+- If they differ, it checks the new configuration before restarting Rex.
+  **A restart ends every program in Rex.** Save work before switching.
+  Session restore can reopen saved sessions but cannot preserve live processes.
+- If the server is stopped, Gallatin starts it with session restore enabled.
+
+Gallatin enables embedded Tailscale in all three cases. Run `rex server status`
+to check the version and complete first-time sign-in. If you run the switch
+inside Rex, Gallatin detaches before stopping the server and writes the result
+to the operation log. Rex setup failures produce a warning and leave other
+services running.
 
 On Electricpeak and Hyalite, `switch` and `rollback` reload the user service
 manager, restart Rex and verify that the service is active. Hyalite also
