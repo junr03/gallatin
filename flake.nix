@@ -53,7 +53,7 @@
       url = "github:plaid/homebrew-plaid-cli";
       flake = false;
     };
-    rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
     rex-agents = {
       url = "github:junr03/rex-agents";
       flake = false;

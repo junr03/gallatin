@@ -37,6 +37,17 @@ in
   ];
 
   config = {
+    # Nixpkgs calls the 0.6.3 distribution "isd", but its wheel is isd-tui.
+    # Keep the metadata check and use the same package in the container menu.
+    nixpkgs.overlays = [
+      (_: prev: {
+        isd = if prev.isd.version == "0.6.3" then
+          prev.isd.overridePythonAttrs { pname = "isd-tui"; }
+        else
+          prev.isd;
+      })
+    ];
+
     gallatin.unfreePackages = map (entry: lib.getName entry.name) (
       lib.filter (entry: entry.unfree or false) entries
     );

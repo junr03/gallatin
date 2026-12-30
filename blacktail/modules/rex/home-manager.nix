@@ -1,4 +1,4 @@
-{ config, lib, pkgs, rexAgents, rexExecutable, ... }:
+{ config, lib, pkgs, rexAgents, rexExecutable, rexHosts, ... }:
 let
   rexBin = lib.escapeShellArg rexExecutable;
 in
@@ -6,7 +6,9 @@ in
   programs.rex = {
     enable = true;
     package = null;
-    config = builtins.readFile ./init.lua;
+    config = builtins.readFile ./init.lua + lib.concatStrings (lib.mapAttrsToList (label: endpoint: ''
+      rex.host({ label = ${builtins.toJSON label}, endpoints = { ${builtins.toJSON endpoint} } })
+    '') rexHosts);
   };
 
   # The GUI server's PATH may omit Homebrew even when terminals can run rex.

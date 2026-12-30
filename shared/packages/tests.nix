@@ -3,7 +3,7 @@ let
   lib = pkgs.lib;
   system = pkgs.stdenv.hostPlatform.system;
   official = self.packages.${system}.codex;
-  rexPreview = self.inputs.rex.packages.${system}.default;
+  rexSnapshot = self.inputs.rex.packages.${system}.default;
   upstream = self.inputs.codex-cli-nix.packages.${system}.default;
   hasPackage = package: packages: builtins.any (candidate: toString candidate == toString package) packages;
   managed = home:
@@ -23,7 +23,10 @@ let
     && hasPackage official installed
     && homes != [ ] && lib.all managed homes
     && !(config.nixpkgs.config.allowUnfree or false)
-    && builtins.any (cask: cask.name == "rex-app") config.homebrew.casks
+    && lib.all (name: builtins.any (cask: cask.name == name) config.homebrew.casks)
+      [ "rex-app@snapshot" "search-browser" ]
+    && config.system.defaults.CustomUserPreferences."com.superlogical.rex".RexAppUpdateChannel == "snapshot"
+    && config.system.defaults.CustomUserPreferences.NSGlobalDomain."com.apple.mouse.scaling" == 2.0
     && lib.all (home: home.programs.rex.package == null) homes
   ) publicBlacktail;
   electricpeak = self.nixosConfigurations.electricpeak-public.config;
@@ -35,10 +38,10 @@ let
   linuxChecks =
     hasPackage official (electricpeak.environment.systemPackages ++ electricpeakHome.home.packages)
     && hasPackage official hyalite.home.packages
-    && hasPackage rexPreview electricpeakHome.home.packages
+    && hasPackage rexSnapshot electricpeakHome.home.packages
     && lib.hasInfix " --tailscale --tailscale-hostname electricpeak-rex"
       (builtins.head electricpeakHome.systemd.user.services.rex.Service.ExecStart)
-    && hasPackage rexPreview hyalite.home.packages
+    && hasPackage rexSnapshot hyalite.home.packages
     && managed electricpeakHome
     && managed hyalite
     && electricpeak.electricpeak.unfreePackages == electricpeak.gallatin.unfreePackages
