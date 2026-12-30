@@ -40,8 +40,7 @@ After switching, open Raycast and sign in to sync your settings. Confirm
 Command-Space opens Raycast. Blacktail disables both Spotlight shortcuts
 and leaves indexing on. Log out and back in if the shortcuts still respond.
 
-Connect the HP Z27 before switching to apply 2560 × 1440 HiDPI at 60 Hz.
-Blacktail skips mirrored or unsupported displays. Mouse tracking speed is 2.
+Blacktail sets mouse tracking speed to 2.
 
 ## Verify activation
 
