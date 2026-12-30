@@ -40,6 +40,11 @@ After switching, open Raycast and sign in to sync your settings. Confirm
 Command-Space opens Raycast. Blacktail disables both Spotlight shortcuts
 and leaves indexing on. Log out and back in if the shortcuts still respond.
 
+Quit Search before switching and reopen it afterward. Blacktail reapplies
+the [Search preferences](../blacktail/modules/search.nix) on each switch.
+Configure sync, passwords, and extensions in Search. Blacktail leaves
+profiles, pinned sites, and browsing data alone.
+
 Blacktail sets mouse tracking speed to 2.
 
 ## Verify activation
