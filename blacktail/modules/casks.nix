@@ -35,8 +35,9 @@ select {
     { name = "notion-calendar"; }
     { name = "raycast"; }
     { name = "reader"; }
-    { name = "rex-app"; }
+    { name = "rex-app@snapshot"; }
     { name = "saffsanity/sill/sill"; }
+    { name = "search-browser"; }
     { name = "slack"; }
     { name = "tailscale-app"; }
     { name = "work-louder-input"; }

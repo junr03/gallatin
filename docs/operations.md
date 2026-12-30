@@ -30,6 +30,19 @@ and records the previous generations before activation. If a previous layer has
 no recorded generation, review the first-adoption recovery procedure and pass
 `--first-activation`; paired rollback cannot restore a missing generation.
 
+## Finish Mac setup
+
+If Homebrew already manages the stable Rex cask, save your sessions, quit
+Rex and run `brew uninstall --cask rex-app` before switching. The snapshot
+cask conflicts with the stable one and installs both the app and server.
+
+After switching, open Raycast and sign in to sync your settings. Confirm
+Command-Space opens Raycast. Blacktail disables both Spotlight shortcuts
+and leaves indexing on. Log out and back in if the shortcuts still respond.
+
+Connect the HP Z27 before switching to apply 2560 × 1440 HiDPI at 60 Hz.
+Blacktail skips mirrored or unsupported displays. Mouse tracking speed is 2.
+
 ## Verify activation
 
 Check login, shell, packages, editor, secrets, network access and required

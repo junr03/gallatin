@@ -155,6 +155,7 @@ in
     stateVersion = 4;
 
     defaults = {
+      CustomUserPreferences.NSGlobalDomain."com.apple.mouse.scaling" = 2.0;
       CustomUserPreferences.NSGlobalDomain.AppleFirstWeekday = {
         gregorian = 2; # Monday
       };

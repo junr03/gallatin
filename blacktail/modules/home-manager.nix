@@ -77,6 +77,7 @@ in
     backupFileExtension = hostProfile.homeManager.backupFileExtension;
     extraSpecialArgs = {
       inherit rex;
+      rexHosts = hostProfile.rexHosts or { };
       rexAgents = self.inputs.rex-agents;
       rexExecutable = "${config.homebrew.prefix}/bin/rex";
     };
@@ -138,6 +139,14 @@ in
           # Install Gallatin's shared Codex configuration and supporting files.
           ../../shared/codex/home-manager.nix
         ];
+
+        # Merge only Spotlight's shortcuts so other custom shortcuts survive.
+        home.activation.blacktailDesktop = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          run /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add \
+            64 '<dict><key>enabled</key><false/></dict>' \
+            65 '<dict><key>enabled</key><false/></dict>' || echo "Could not disable Spotlight shortcuts."
+          run /usr/bin/swift ${./display.swift} || echo "Skipping display setup."
+        '';
 
         gallatin.codex.enable = true;
         gallatin.skills.enable = true;

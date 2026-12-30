@@ -14,6 +14,7 @@ let
     hostProfile = {
       inherit username;
       ssh = { };
+      rexHosts.studio = "https://studio.example.test";
       keysDirectory = ./fixtures;
       git = {
         signingKey = "editor-test";
@@ -47,6 +48,7 @@ assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs
 assert cfg.programs.neovim.withRuby && cfg.programs.neovim.withPython3;
 assert !cfg.programs.vim.enable;
 assert cfg.home.activation ? lazyvimPlugins;
+assert pkgs.lib.hasInfix ''rex.host({ label = "studio", endpoints = { "https://studio.example.test" } })'' cfg.programs.rex.config;
 assert cfg.programs.rex.package == null;
 assert pkgs.lib.hasInfix ''rex.plugin({ name = "com.junr03.agents", module = "agents" })'' cfg.programs.rex.config;
 assert pkgs.lib.hasInfix ''require("agents.return").setup({ shortcut = "cmd+shift+a" })'' cfg.programs.rex.config;

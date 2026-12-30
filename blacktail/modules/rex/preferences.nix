@@ -1,5 +1,6 @@
 {
   system.defaults.CustomUserPreferences."com.superlogical.rex" = {
+    RexAppUpdateChannel = "snapshot";
     "Workspace.appearance" = "dark";
     "Workspace.darkThemeID" = "ember-hollow";
     "Workspace.lightThemeID" = "merino-light";
