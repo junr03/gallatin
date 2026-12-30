@@ -54,6 +54,40 @@ nix run .#setup -- --family blacktail --profile personal --production \
 Gallatin saves the name passed to `--host` and reapplies it on subsequent
 switches. If you rename the Mac later, rerun setup before switching.
 
+## If Homebrew cannot adopt 1Password on first activation
+
+Blacktail installs 1Password through Homebrew. If you installed it manually
+for GitHub access, check the log printed by Gallatin. Use these steps only if
+Homebrew reports a conflict with the existing `/Applications/1Password.app`.
+
+1. While 1Password is still running, download the cask. Wait for the download
+   to succeed before continuing.
+
+   ```sh
+   /opt/homebrew/bin/brew fetch --cask 1password
+   ```
+
+2. Quit 1Password completely (Command-Option-Q). In Finder, move
+   `/Applications/1Password.app` to a new, empty backup folder in your home
+   directory. Move only the app. Leave its data and SSH configuration in place.
+3. Install and open the Homebrew copy.
+
+   ```sh
+   /opt/homebrew/bin/brew install --cask 1password && open /Applications/1Password.app
+   ```
+
+   If installation fails and the app is missing from Applications, move the
+   backup back to Applications and reopen it to restore SSH access.
+
+4. Unlock 1Password and run `ssh -T git@github.com`. Once GitHub greets the
+   expected account, retry from the Gallatin checkout with the same selection.
+
+   ```sh
+   nix run .#switch -- --first-activation
+   ```
+
+Keep the backup until SSH access and activation both work.
+
 ## Configuration
 
 Add profile package selections in `modules/packages.nix`, Homebrew selections in
