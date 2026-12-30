@@ -97,6 +97,12 @@ before Homebrew reconciles the installed packages.
 
 Electricpeak uses the standard NixOS system profile and `switch-to-configuration`.
 
+On Blacktail, `switch` starts a stopped Rex server with session restore and
+embedded Tailscale enabled. If Rex is already running, Gallatin reloads its
+configuration and enables Tailscale without interrupting sessions. A running
+server keeps its current binary until you restart it. After a manual restart
+without `--tailscale`, run `rex server tailscale on` to reconnect.
+
 On Electricpeak and Hyalite, `switch` and `rollback` reload the user service
 manager, restart Rex and verify that the service is active. Hyalite also
 starts the keepalive timer and starts and verifies the Rex socket.

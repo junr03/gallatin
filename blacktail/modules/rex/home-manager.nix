@@ -21,12 +21,28 @@ in
 
   programs.ssh.includes = [ "${config.home.homeDirectory}/.config/rex/ssh_config" ];
 
-  home.activation.reloadRexConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    if ${rexBin} --autostart=false server status >/dev/null 2>&1; then
-      run ${rexBin} --autostart=false config reload
-    else
-      echo "Rex server is not running; it will load the updated config on its next start."
-    fi
+  home.activation.configureRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    (
+      # Always configure this Mac, even when switching from a remote Rex pane.
+      unset REX_SERVER REX_CLIENT
+      if [ ! -x ${rexBin} ]; then
+        echo "Rex is unavailable. Check the Homebrew cask and rerun switch." >&2
+        exit 0
+      fi
+
+      if ${rexBin} --autostart=false server status >/dev/null 2>&1; then
+        run ${rexBin} --autostart=false config reload ||
+          echo "Rex could not reload its configuration." >&2
+      else
+        run ${rexBin} server start --tailscale --restore >/dev/null || {
+          echo "Rex failed to start. Check rex server status." >&2
+          exit 0
+        }
+      fi
+      # Start flags have no effect if another client started Rex first.
+      run ${rexBin} --autostart=false server tailscale on >/dev/null ||
+        echo "Could not enable Rex Tailscale. Check rex server status." >&2
+    )
   '';
 
   programs.zsh.initContent = lib.mkAfter ''
