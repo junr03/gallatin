@@ -33,6 +33,10 @@
       url = "github:Saffsanity/homebrew-sill";
       flake = false;
     };
+    emeraldianTap = {
+      url = "github:iamrohithrnair/homebrew-tap";
+      flake = false;
+    };
     slackRexTap = {
       url = "github:kvkenyon/slack-rex";
       flake = false;

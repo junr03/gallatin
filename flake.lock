@@ -179,6 +179,22 @@
         "type": "github"
       }
     },
+    "emeraldianTap": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798548243,
+        "narHash": "sha256-4vZamLHZB7E7N49mO+fAiv79k6DQ2BN1D4FxAI34Ye4=",
+        "owner": "iamrohithrnair",
+        "repo": "homebrew-tap",
+        "rev": "b1cc2198ce32601bb0affa71d5ba35bef5c698f3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "iamrohithrnair",
+        "repo": "homebrew-tap",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -697,6 +713,7 @@
         "darwin": "darwin",
         "determinate": "determinate",
         "electricpeak-services": "electricpeak-services",
+        "emeraldianTap": "emeraldianTap",
         "home-manager": "home-manager",
         "homebrew-bundle": "homebrew-bundle",
         "homebrew-cask": "homebrew-cask",
