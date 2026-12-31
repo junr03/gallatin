@@ -36,6 +36,7 @@ in
     ../../shared/runners/darwin-github-runner.nix
     ./home-manager.nix
     ./rex/preferences.nix
+    ./search.nix
   ];
 
   users.users.${user}.openssh.authorizedKeys.keyFiles = hostProfile.authorizedKeyFiles or [ ];
