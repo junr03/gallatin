@@ -31,6 +31,7 @@ assert !(builtins.hasAttr ".codex/config.toml" files);
 assert builtins.hasAttr ".codex/AGENTS.md" files;
 assert builtins.hasAttr "mergeCodexConfig" home.config.home.activation;
 assert builtins.hasAttr "nvim" home.config.xdg.configFile;
+assert home.config.xdg.configFile."gh-dash/config.yml".force;
 assert home.config.targets.genericLinux.enable;
 assert home.config.systemd.user.startServices == false;
 assert home.config.systemd.user.services.rex.Service.Delegate;
@@ -53,6 +54,33 @@ pkgs.runCommand "hyalite-adapter-checks"
     codexConfigMerge = "${gallatin}/shared/codex/merge-config.py";
   }
   ''
+    (
+      export HOME="$PWD/home"
+      path="$HOME/.config/gh-dash/config.yml"
+      mkdir -p "$(dirname "$path")"
+      run() { "$@"; }
+      migrate() {
+        ${home.config.home.activation.backupGhDashConfig.data}
+      }
+
+      migrate
+      echo original > "$path"
+      migrate
+      test ! -e "$path"
+      test "$(cat "$path.before-gallatin")" = original
+      echo second > "$path"
+      if migrate; then exit 1; fi
+      test "$(cat "$path")" = second
+      test "$(cat "$path.before-gallatin")" = original
+
+      ln -sfn local.yml "$path"
+      if migrate; then exit 1; fi
+      test "$(readlink "$path")" = local.yml
+      ln -sfn /nix/store/example-home-manager-files/.config/gh-dash/config.yml "$path"
+      migrate
+      test -L "$path"
+    )
+
     python3 - <<'PY'
     import os
     import tomllib
