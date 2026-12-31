@@ -9,8 +9,6 @@ in
 [ { name = "rex-app@snapshot"; greedy = true; } ] ++ select {
   inherit profiles;
   entries = [
-    { name = "1password"; }
-    { name = "1password-cli"; }
     { name = "adobe-creative-cloud"; }
     { name = "bambu-studio"; }
     { name = "chatgpt"; }
