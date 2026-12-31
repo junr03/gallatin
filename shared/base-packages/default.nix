@@ -4,6 +4,8 @@
   rust-bin ? pkgs.rust-bin,
 }:
 let
+  bitefoundry = pkgs.callPackage ./bitefoundry.nix { };
+
   # Keep the gs shorthand alongside Nixpkgs' git-spice command.
   gitSpice = pkgs.symlinkJoin {
     name = pkgs.git-spice.name;
@@ -28,6 +30,8 @@ with pkgs;
 [
   awscli2
   bash-completion
+  bitefoundry.atlassian
+  bitefoundry.notion
   cf
   codex
   coreutils

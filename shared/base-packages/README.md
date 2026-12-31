@@ -7,6 +7,10 @@ when the host doesn't use Gallatin's overlays.
 
 ## Command compatibility
 
+- [BiteFoundry](https://bitefoundry.dev/) provides `notion` and `atlassian`.
+  Use `confluence` or `conf` for the Confluence interface. Blacktail keeps
+  Notion’s official CLI as `ntn`. Update versions and both platform hashes in
+  [bitefoundry.nix](bitefoundry.nix).
 - Git Spice provides both `git-spice` and `gs`.
 - `yq-go` provides Mike Farah's `yq`, matching the Homebrew formula.
 - The PostgreSQL 19 client includes `psql`, `pg_dump`, `pg_config`, and libpq.
