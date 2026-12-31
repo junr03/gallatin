@@ -10,6 +10,7 @@
 }:
 let
   user = hostProfile.username;
+  rexExecutable = "${config.homebrew.prefix}/bin/rex";
   userHome = "/Users/${user}";
   # Shared configuration files and profile-supplied public keys.
   userFiles = import ./files.nix {
@@ -22,6 +23,9 @@ let
   };
 in
 {
+  # The switch command manages Rex as the user after Darwin activation finishes.
+  environment.etc."gallatin/rex".text = rexExecutable;
+
   users.users.${user} = {
     name = user;
     home = userHome;
@@ -79,7 +83,7 @@ in
       inherit rex;
       rexHosts = hostProfile.rexHosts or { };
       rexAgents = self.inputs.rex-agents;
-      rexExecutable = "${config.homebrew.prefix}/bin/rex";
+      inherit rexExecutable;
     };
     useGlobalPkgs = true;
     # Install declared npm packages in the user's prefix during Home Manager activation.

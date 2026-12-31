@@ -85,6 +85,53 @@ def activate(family, layer, path):
         execute(['sudo', '-H', path + ('/activate' if family == 'blacktail' else '/bin/switch-to-configuration'), *([] if family == 'blacktail' else ['switch'])])
 
 
+def configure_mac_rex(system):
+    # Use the activated cask, even when an old Rex terminal prepended its own CLI.
+    manifest = Path(system) / 'etc/gallatin/rex'
+    if not manifest.exists():  # Older generations manage Rex in Home Manager.
+        return
+    env = os.environ.copy()
+    for key in ('REX_SERVER', 'REX_CLIENT', 'REX_BIN_DIR'):
+        env.pop(key, None)
+
+    def run(*args, check=True):
+        return subprocess.run([binary, '--autostart=false', *args], env=env, check=check,
+                              capture_output=True, text=True, timeout=30)
+
+    def version(result):
+        value = json.loads(result.stdout)['rex_version']
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError('missing Rex version')
+        return value
+
+    try:
+        binary = manifest.read_text().strip()
+        status = run('server', 'status', '--json', check=False)
+        installed = version(run('version', '--json'))
+        running = version(status) if status.returncode == 0 else None
+        if running and running != installed:
+            # Check the new Lua config before interrupting any sessions.
+            run('config', 'check')
+            print(f'Restarting Rex {running} → {installed}. Running programs will exit.', flush=True)
+            if before_service_restart is not None:
+                before_service_restart()
+            run('server', 'stop')
+        if running != installed:
+            run('server', 'start', '--tailscale', '--restore')
+        # Start is a no-op if a client already started the server.
+        if run('server', 'tailscale', 'on', check=False).returncode:
+            print('Warning: Could not enable Rex Tailscale. Check rex server status.')
+        run('config', 'reload')
+        if version(run('server', 'status', '--json')) != installed:
+            print('Warning: Rex is still running a different version. Check rex server status.')
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        # Never include server status, sign-in links or configuration output.
+        step = 'setup'
+        if isinstance(error, (subprocess.CalledProcessError, subprocess.TimeoutExpired)):
+            step = ' '.join(error.cmd[2:])
+        print(f'Warning: Rex {step} failed. Check rex server status and rex config check.')
+
+
 def activate_services(family):
     if family not in REX_FAMILIES:
         return
@@ -134,7 +181,10 @@ def switch(selection, built, first_activation=False):
             save(record)
         record['phase'] = 'services'
         save(record)
-        activate_services(family)
+        if family == 'blacktail':
+            configure_mac_rex(built[0])
+        else:
+            activate_services(family)
         record.pop('phase')
         record['status'] = 'complete'
         save(record)
@@ -181,7 +231,10 @@ def rollback(selection):
     record['phase'] = 'services'
     save(record)
     try:
-        activate_services(family)
+        if family == 'blacktail':
+            configure_mac_rex(record['previous']['system'])
+        else:
+            activate_services(family)
     except (OSError, subprocess.CalledProcessError) as error:
         record['status'] = 'failed'
         save(record)

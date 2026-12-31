@@ -39,7 +39,6 @@ let
     ];
   };
   cfg = home.config;
-  rexActivation = cfg.home.activation.reloadRexConfig;
 in
 assert cfg.home.sessionVariables.EDITOR == "nvim";
 assert cfg.home.sessionVariables.VISUAL == "nvim";
@@ -53,10 +52,8 @@ assert cfg.programs.rex.package == null;
 assert pkgs.lib.hasInfix ''rex.plugin({ name = "com.junr03.agents", module = "agents" })'' cfg.programs.rex.config;
 assert pkgs.lib.hasInfix ''require("agents.return").setup({ shortcut = "cmd+shift+a" })'' cfg.programs.rex.config;
 assert builtins.elem "/Users/${username}/.config/rex/ssh_config" cfg.programs.ssh.includes;
-assert pkgs.lib.hasInfix "/opt/homebrew/bin/rex" rexActivation.data;
-assert builtins.elem "linkGeneration" rexActivation.after;
-assert pkgs.lib.hasInfix "--autostart=false server status" rexActivation.data;
-assert pkgs.lib.hasInfix "--autostart=false config reload" rexActivation.data;
+assert host.environment.etc."gallatin/rex".text == "/opt/homebrew/bin/rex";
+assert builtins.elem { name = "rex-app@snapshot"; greedy = true; } host.homebrew.casks;
 pkgs.runCommand "editor-configuration-check" { } ''
   agents=${cfg.xdg.configFile."rex/agents".source}
   test -f "$agents/init.lua"

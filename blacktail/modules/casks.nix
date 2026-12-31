@@ -5,7 +5,8 @@
 let
   select = (import ./profile-packages.nix { inherit lib; }).select;
 in
-select {
+# Homebrew skips self-updating casks by default. Follow the pinned Rex snapshot.
+[ { name = "rex-app@snapshot"; greedy = true; } ] ++ select {
   inherit profiles;
   entries = [
     { name = "1password"; }
@@ -34,7 +35,6 @@ select {
     { name = "notion-calendar"; }
     { name = "raycast"; }
     { name = "reader"; }
-    { name = "rex-app@snapshot"; }
     { name = "saffsanity/sill/sill"; }
     { name = "search-browser"; }
     { name = "slack"; }

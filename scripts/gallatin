@@ -104,7 +104,8 @@ def main():
         if args.action not in ('update', 'acknowledge-recovery'):
             report = Reporter(args.verbose)
             activation.command_runner = report.run
-            if restarts_rex and os.environ.get('GALLATIN_SYSTEMD_SCOPE'):
+            if ((restarts_rex and os.environ.get('GALLATIN_SYSTEMD_SCOPE'))
+                    or (family == 'blacktail' and (os.environ.get('REX_BIN_DIR') or os.environ.get('REX_SERVER')))):
                 activation.before_service_restart = report.detach
             print(f'Gallatin {args.action}: {family}/{profile}', flush=True)
             print(f'Log: {report.path}', flush=True)
