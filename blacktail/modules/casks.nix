@@ -31,7 +31,6 @@ select {
     { name = "microsoft-office"; }
     { name = "microsoft-teams"; }
     { name = "notion"; }
-    { name = "notion-cli"; }
     { name = "notion-calendar"; }
     { name = "raycast"; }
     { name = "reader"; }
