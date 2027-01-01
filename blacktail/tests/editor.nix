@@ -53,6 +53,9 @@ assert pkgs.lib.hasInfix ''rex.plugin({ name = "com.junr03.agents", module = "ag
 assert pkgs.lib.hasInfix ''require("agents.return").setup({ shortcut = "cmd+shift+a" })'' cfg.programs.rex.config;
 assert builtins.elem "/Users/${username}/.config/rex/ssh_config" cfg.programs.ssh.includes;
 assert host.environment.etc."gallatin/rex".text == "/opt/homebrew/bin/rex";
+assert !builtins.elem "1password" host.homebrew.casks;
+assert !builtins.elem "1password-cli" host.homebrew.casks;
+assert !builtins.elem 1569813296 (builtins.attrValues host.homebrew.masApps);
 assert builtins.elem { name = "rex-app@snapshot"; greedy = true; } host.homebrew.casks;
 pkgs.runCommand "editor-configuration-check" { } ''
   agents=${cfg.xdg.configFile."rex/agents".source}

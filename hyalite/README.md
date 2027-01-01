@@ -1,19 +1,17 @@
-# Hyalite
+# Install Hyalite on Ubuntu
 
-Hyalite manages selected System Manager and standalone Home Manager layers on an
-Ubuntu host; Ubuntu owns the base operating system. Its public source was imported
-from `4e96a5f12fc957638462bd6f9d01c327b397694f`.
+- Start with a working Ubuntu account, systemd, sudo, Git, Nix and System Manager. Ubuntu manages the base OS.
+- Verify access to the private repository and restore required data and secrets.
+- Clone Gallatin and check both System Manager and Home Manager.
 
-The family entrypoint takes root flake inputs and returns named home and system
-configurations, packages, checks and the `homeManagerModules.hyalite` module.
-`homeConfigurations.hyalite-example` and `systemConfigs.hyalite-example` use
-synthetic settings; production `hyalite` outputs are added when the private
-contract is present. The exported Home Manager module supplies its required
-shared arguments through the root factory and includes shell configuration.
-Public examples live in `examples/`. See [assembly](../docs/assembly.md) for
-private requirements and paired validation.
+  ```sh
+  git clone git@github.com:junr03/gallatin.git
+  cd gallatin
+  nix run .#setup -- --family hyalite --profile ubuntu --production
+  nix run .#check
+  ```
 
-Add family package selections in `modules/pkgs.nix`, platform services in
-`modules/`, reusable configuration under `shared/`, and private host values in
-the private repository. See [conventions](../docs/conventions.md),
-[commands](../docs/commands.md), and [operations](../docs/operations.md).
+- Keep a recovery session open outside Rex. Review [first activation and recovery](../docs/operations.md). Rollback requires previous generations for both layers.
+- Run `nix run .#switch -- --first-activation` for the first install. Use `nix run .#switch` afterward.
+- Reconnect and run `rex server status`. Follow any Tailscale sign-in link.
+- Verify both layers with `systemctl --failed` and `systemctl --user --failed`. Check `systemctl --user is-active rex.socket rex.service`.

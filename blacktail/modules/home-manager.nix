@@ -42,6 +42,15 @@ in
       inherit lib;
       profiles = hostProfileLineage;
     };
+    # Bundle cleanup keeps only listed casks. Protect existing Homebrew copies
+    # without letting Bundle install or upgrade either one.
+    extraConfig = ''
+      unmanaged = %w[1password 1password-cli]
+      ENV["HOMEBREW_BUNDLE_CASK_SKIP"] = [ENV["HOMEBREW_BUNDLE_CASK_SKIP"], *unmanaged].compact.join(" ")
+      unmanaged.each do |name|
+        cask name if File.directory?("#{HOMEBREW_PREFIX}/Caskroom/#{name}")
+      end
+    '';
     # Homebrew formulae selected for this profile.
     brews = import ./brews.nix {
       inherit lib;
