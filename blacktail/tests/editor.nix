@@ -13,6 +13,7 @@ let
     inherit (pkgs) lib;
     hostProfile = {
       inherit username;
+      sessionVariables.TEST_PROFILE_VARIABLE = "enabled";
       ssh = { };
       rexHosts.studio = "https://studio.example.test";
       keysDirectory = ./fixtures;
@@ -42,6 +43,8 @@ let
 in
 assert cfg.home.sessionVariables.EDITOR == "nvim";
 assert cfg.home.sessionVariables.VISUAL == "nvim";
+assert cfg.home.sessionVariables.TEST_PROFILE_VARIABLE == "enabled";
+assert cfg.home.sessionVariables.HISTIGNORE == "pwd:ls:cd";
 assert cfg.programs.git.settings.core.editor == "nvim";
 assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs.neovim.vimAlias;
 assert cfg.programs.neovim.withRuby && cfg.programs.neovim.withPython3;

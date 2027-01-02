@@ -190,7 +190,7 @@ in
           sessionVariables = {
             ALTERNATE_EDITOR = "";
             HISTIGNORE = "pwd:ls:cd";
-          };
+          } // (hostProfile.sessionVariables or { });
           stateVersion = "23.11";
         };
         programs = {
