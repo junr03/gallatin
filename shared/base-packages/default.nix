@@ -67,10 +67,14 @@ with pkgs;
   sqlite
   tree
   # This patch lets tuicr send local drafts to Codex. Once our pinned tuicr
-  # includes https://github.com/agavra/tuicr/pull/1116, drop this override,
+  # includes https://github.com/agavra/tuicr/pull/1116, drop the address patch,
   # set handoff_program to the address-drafts helper and bind ;aa to handoff.
   (tuicr.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      cp ${../gh/extensions/host.rs} src/app/extensions.rs
+    '';
     patches = (old.patches or [ ]) ++ [
+      ../gh/extensions/tuicr.patch
       (pkgs.replaceVars ../gh/tuicr-address.patch {
         address = pkgs.writeShellScript "address-drafts" (builtins.readFile ../gh/address-drafts.sh);
       })

@@ -1,0 +1,196 @@
+diff --git a/src/app/init.rs b/src/app/init.rs
+index 3e80f88..e95da53 100644
+--- a/src/app/init.rs
++++ b/src/app/init.rs
+@@ -567,6 +567,7 @@ impl App {
+             wrap_style: WrapStyle::default(),
+             cursor_side: LineSide::New,
+             clipboard_override: None,
++            extensions: Default::default(),
+             clipboard_command: None,
+             file_list_state: FileListState::default(),
+             comment_navigator_state: CommentNavigatorState::default(),
+diff --git a/src/app/mod.rs b/src/app/mod.rs
+index 7189be3..9b7fb6b 100644
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -1275,6 +1275,7 @@ pub struct CollapseOverride {
+ }
+
+ pub struct App {
++    pub extensions: extensions::Extensions,
+     pub theme: Theme,
+     pub vcs: Box<dyn VcsBackend>,
+     pub vcs_info: VcsInfo,
+@@ -2319,6 +2320,7 @@ impl AppStartupOptions<'_> {
+     }
+ }
+
++mod extensions;
+ mod annotations;
+ mod coloring;
+ mod comment_vim;
+diff --git a/src/app/navigation.rs b/src/app/navigation.rs
+index c93627b..80039ff 100644
+--- a/src/app/navigation.rs
++++ b/src/app/navigation.rs
+@@ -600,7 +600,7 @@ impl App {
+     /// Like the free `find_source_line` but also resolves `ExpandedContext`
+     /// annotations through `get_expanded_line` so newly-revealed context lines
+     /// count toward the match.
+-    fn find_source_line_in_diff(&self, target_lineno: u32, side: LineSide) -> FindSourceLineResult {
++    pub(super) fn find_source_line_in_diff(&self, target_lineno: u32, side: LineSide) -> FindSourceLineResult {
+         let current_file = self.diff_state.current_file_idx;
+         let mut best: Option<(usize, u32)> = None;
+
+diff --git a/src/app/pr.rs b/src/app/pr.rs
+index 10d6117..6ea9275 100644
+--- a/src/app/pr.rs
++++ b/src/app/pr.rs
+@@ -59,6 +59,7 @@ impl App {
+             self.parked_vcs = Some((local_vcs, local_info));
+         }
+         self.session = session;
++        self.extensions.loaded_range = None;
+         self.diff_files = diff_files;
+         self.reset_persisted_session_tracking()?;
+         self.diff_source = DiffSource::PullRequest(Box::new(pr_source));
+@@ -390,6 +391,7 @@ impl App {
+         self.pr_range_reload_state = None;
+         self.pr_range_reload_rx = None;
+         let anchor = self.capture_pr_cursor_anchor();
++        self.extensions.loaded_range = None;
+         self.diff_files = files;
+         self.clear_expanded_gaps();
+         Self::register_diff_files(&mut self.session, &self.diff_files, true);
+@@ -542,6 +544,7 @@ impl App {
+             Err(e) => return Err(e),
+         };
+
++        self.extensions.loaded_range = self.pr_range_sha_pair();
+         self.diff_files = parsed;
+         self.clear_expanded_gaps();
+         // Range diffs can hide hunks that are still reviewed in the broader
+@@ -729,6 +732,7 @@ impl App {
+         commits: Vec<crate::forge::traits::PullRequestCommit>,
+     ) {
+         // A late result for the old base or membership must not land.
++        self.extensions.loaded_range = None;
+         self.pr_range_reload_state = None;
+         self.pr_range_reload_rx = None;
+         self.diff_files = diff_files;
+diff --git a/src/app/visual.rs b/src/app/visual.rs
+index b9b68b4..0cd969c 100644
+--- a/src/app/visual.rs
++++ b/src/app/visual.rs
+@@ -208,7 +208,7 @@ impl App {
+
+     /// File, line range and side of the selection. Each file's annotations
+     /// are contiguous, so equal endpoint files mean one file throughout.
+-    fn visual_selection_target(&self) -> Option<(usize, LineRange, LineSide)> {
++    pub(super) fn visual_selection_target(&self) -> Option<(usize, LineRange, LineSide)> {
+         let sel = self.get_visual_selection()?;
+         let (start, end) = sel.ordered();
+         let file_idx = annotation_file_idx(self.line_annotations.get(start.annotation_idx)?)?;
+diff --git a/src/config/mod.rs b/src/config/mod.rs
+index 5fcc123..3cab857 100644
+--- a/src/config/mod.rs
++++ b/src/config/mod.rs
+@@ -347,6 +347,8 @@ pub struct AppConfig {
+     /// (xclip / wl-copy), `"osc52"`. Omit the key (the default) to keep
+     /// automatic detection; an invalid or empty list also falls back to it.
+     pub clipboard: Option<Vec<String>>,
++    /// Named external actions. Only absolute executables in user config.
++    pub extensions: std::collections::HashMap<String, String>,
+     /// Shell command that receives copied text on stdin, tried before
+     /// `clipboard`. A command that fails or runs past 5 seconds is killed and
+     /// tuicr falls back to the normal order with a status-bar warning.
+@@ -430,6 +432,7 @@ const KNOWN_KEYS: &[&str] = &[
+     "single_file_view",
+     "username",
+     "clipboard",
++    "extensions",
+     "clipboard_command",
+     "forge",
+     "export",
+@@ -893,6 +896,14 @@ fn load_config_from_path(path: &Path) -> Result<ConfigLoadOutcome> {
+         no_update_check: read_bool(table, "no_update_check", &mut warnings),
+         single_file_view: read_bool(table, "single_file_view", &mut warnings),
+         username: read_string(table, "username", &mut warnings),
++        extensions: table.get("extensions").and_then(|v| v.as_table())
++            .into_iter().flatten().filter_map(|(name, value)| {
++                let path = value.as_str().filter(|p| std::path::Path::new(p).is_absolute());
++                if path.is_none() {
++                    warnings.push(format!("Extension {name} requires an absolute program path"));
++                }
++                path.map(|p| (name.clone(), p.to_owned()))
++            }).collect(),
+         clipboard_command: read_non_empty_string(table, "clipboard_command", &mut warnings),
+         clipboard: read_enum_list(
+             table,
+@@ -1029,7 +1040,8 @@ fn parse_keys(value: &Value, warnings: &mut Vec<String>) -> Vec<Binding> {
+             let action = if name == "none" {
+                 Some(Action::None)
+             } else {
+-                Action::from_name(name)
++                name.strip_prefix("extension:").map(|s| Action::Extension(s.to_owned()))
++                    .or_else(|| Action::from_name(name))
+             };
+             match action {
+                 Some(action) => bindings.push(Binding {
+diff --git a/src/handler.rs b/src/handler.rs
+index b674806..07c4e62 100644
+--- a/src/handler.rs
++++ b/src/handler.rs
+@@ -326,6 +326,7 @@ fn handle_mode_independent_action(app: &mut App, invocation: &Invocation) -> boo
+                 None => app.set_message("Type a line number first, e.g. 42G"),
+             }
+         }
++        Action::Extension(name) => app.extension_action(name),
+         Action::QuitIfSaved => quit(app),
+         Action::ForceQuit => app.should_quit = true,
+         Action::Write => match app.save_current_session_merging_external() {
+diff --git a/src/input/action.rs b/src/input/action.rs
+index 472c5fa..e7831b9 100644
+--- a/src/input/action.rs
++++ b/src/input/action.rs
+@@ -12,6 +12,7 @@
+ /// it (see [`CountMode::Scale`]).
+ #[derive(Debug, Clone, PartialEq, Eq)]
+ pub enum Action {
++    Extension(String),
+     // Navigation
+     CursorDown(usize),
+     CursorUp(usize),
+diff --git a/src/main.rs b/src/main.rs
+index d3ff585..ead9192 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -478,6 +478,7 @@ fn main() -> anyhow::Result<()> {
+         }
+         app.export = cfg.resolved_export();
+         startup_warnings.extend(app.apply_clipboard_config(cfg.clipboard.as_deref()));
++        app.extensions.programs = cfg.extensions.clone();
+         app.clipboard_command = cfg.clipboard_command.clone();
+         app.apply_generated_config(&cfg.generated.clone().unwrap_or_default());
+         if cfg.cursor_line == Some(false) {
+@@ -555,6 +556,7 @@ fn main() -> anyhow::Result<()> {
+         needs_redraw |= app.poll_persisted_session_changes();
+         needs_redraw |= app.poll_active_session_heartbeat();
+         needs_redraw |= app.poll_diff_watch_changes();
++        needs_redraw |= app.poll_extension();
+         needs_redraw |= pr_pending;
+
+         if needs_redraw {
+diff --git a/src/ui/app_layout.rs b/src/ui/app_layout.rs
+index ad8b8da..48659b2 100644
+--- a/src/ui/app_layout.rs
++++ b/src/ui/app_layout.rs
+@@ -242,6 +242,7 @@ fn sidebar_width(
+ }
+
+ fn render_content_view(frame: &mut Frame, app: &mut App, area: Rect) {
++    let area = app.render_extension(frame, area);
+     app.diff_area = Some(area);
+     if app.input_mode == InputMode::Summary {
+         summary_popup::render_summary(frame, app, area);
